@@ -1,0 +1,46 @@
+{
+  "item_id": "T06_advanced_simple",
+  "topic_id": "T06",
+  "topic": "경사 하강법",
+  "scope": "",
+  "level": "advanced",
+  "variant": "simple",
+  "profile_key": "worker",
+  "domain": "cs",
+  "status": "failed",
+  "prompt_text": "## [요청]\n경사 하강법에 대해 심화 수준으로 설명해 줘. 마지막에 이해도 퀴즈 5문항을 내 줘.\n\n## [출력 형식]\n반드시 아래 JSON 객체 하나만 출력하라. JSON 앞뒤에 설명 문장이나 ``` 코드블록을 붙이지 마라.\n{\"title\": \"...\",\n \"sections\": [{\"id\": \"s1\", \"heading\": \"...\", \"paragraphs\": [{\"id\": \"s1p1\", \"text\": \"...\"}]}],\n \"quiz\": [{\"q\": \"...\", \"choices\": [\"...\"], \"answer\": 0, \"explanation\": \"...\", \"source_paragraph\": \"s1p1\"}]}\n규칙:\n- sections[].id는 \"s1\", \"s2\"… 순서대로, paragraphs[].id는 \"s{섹션번호}p{문단번호}\" (예: s2p3).\n- 객관식은 choices에 보기를 넣고 answer는 0부터 시작하는 정답 번호. 단답은 choices를 빈 배열 [], answer는 정답 문자열.\n- quiz[].source_paragraph는 정답 근거가 있는 문단 id.\n- 모든 문자열은 한국어로 쓴다.",
+  "prompt_sha256": "c79c536dd15edd8cd5df63013fc5dc582927c9876d959b9f5c8493e3caba231b",
+  "papers": null,
+  "llm": {
+    "provider": null,
+    "model": null,
+    "retries": 0,
+    "fallback": false,
+    "fallback_reason": "gemini_rate_limited",
+    "secondary_failure_reason": null,
+    "elapsed_ms": 423,
+    "attempts": [
+      {
+        "provider": "gemini",
+        "model": "gemini-3.5-flash",
+        "status_code": 429,
+        "outcome": "fatal_error",
+        "message": "RESOURCE_EXHAUSTED You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor yo",
+        "wait_before_sec": 0.0
+      }
+    ],
+    "demo_cached": false
+  },
+  "material": null,
+  "citations": null,
+  "error": {
+    "code": "LLM_UNAVAILABLE",
+    "message": "LLM 호출 실패(원인 rate_limit): gemini_rate_limited",
+    "fallback_reason": "gemini_rate_limited"
+  },
+  "raw_output": null,
+  "runs": 1,
+  "gemini_timeout_sec": 180.0,
+  "started_at": "2026-12-02T17:35:26",
+  "finished_at": "2026-12-02T17:35:27"
+}

@@ -1,0 +1,65 @@
+{
+  "T01_advanced_principled": {
+    "mindmap": true,
+    "s1": true,
+    "s2": true,
+    "s3": true,
+    "s4": true
+  },
+  "T01_beginner_principled": {
+    "mindmap": true,
+    "s1": true,
+    "s2": true,
+    "s3": true,
+    "s4": true
+  },
+  "T02_beginner_principled": {
+    "mindmap": true,
+    "s1": true,
+    "s2": true,
+    "s3": true,
+    "s4": true
+  },
+  "T03_beginner_principled": {
+    "mindmap": true,
+    "s1": true,
+    "s2": true,
+    "s3": true,
+    "s4": true
+  },
+  "T04_advanced_principled": {
+    "mindmap": true,
+    "s1": true,
+    "s2": true,
+    "s3": true,
+    "s4": true
+  },
+  "T04_beginner_principled": {
+    "mindmap": true,
+    "s1": true,
+    "s2": true,
+    "s3": true,
+    "s4": true
+  },
+  "T05_advanced_principled": {
+    "mindmap": true,
+    "s1": true,
+    "s2": true,
+    "s3": true,
+    "s4": true
+  },
+  "T05_beginner_principled": {
+    "mindmap": true,
+    "s1": true,
+    "s2": true,
+    "s3": true,
+    "s4": true
+  },
+  "T06_beginner_principled": {
+    "mindmap": true,
+    "s1": true,
+    "s2": true,
+    "s3": true,
+    "s4": true
+  }
+}

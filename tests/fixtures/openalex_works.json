@@ -1,0 +1,346 @@
+{
+ "meta": {
+  "count": 12345,
+  "db_response_time_ms": 40,
+  "page": 1,
+  "per_page": 25,
+  "notice": "No API key, so this request shares one free daily budget ($0.10) with everyone on your network's IP address."
+ },
+ "results": [
+  {
+   "id": "https://openalex.org/W1",
+   "doi": "https://doi.org/10.48550/arxiv.1706.03762",
+   "display_name": "Attention Is All You Need",
+   "publication_year": 2017,
+   "publication_date": "2017-06-01",
+   "cited_by_count": 120000,
+   "type": "preprint",
+   "abstract_inverted_index": {
+    "The": [
+     0
+    ],
+    "dominant": [
+     1
+    ],
+    "sequence": [
+     2
+    ],
+    "transduction": [
+     3
+    ],
+    "models": [
+     4
+    ],
+    "are": [
+     5
+    ],
+    "based": [
+     6
+    ],
+    "on": [
+     7
+    ],
+    "complex": [
+     8
+    ],
+    "recurrent": [
+     9
+    ],
+    "networks.": [
+     10
+    ],
+    "We": [
+     11
+    ],
+    "propose": [
+     12
+    ],
+    "the": [
+     13
+    ],
+    "Transformer.": [
+     14
+    ]
+   },
+   "primary_location": {
+    "landing_page_url": "https://arxiv.org/abs/1706.03762",
+    "source": {
+     "display_name": "Some Venue"
+    }
+   }
+  },
+  {
+   "id": "https://openalex.org/W2",
+   "doi": "https://doi.org/10.1016/j.aiopen.2022.10.001",
+   "display_name": "A Survey of Transformers",
+   "publication_year": 2022,
+   "publication_date": "2022-06-01",
+   "cited_by_count": 3000,
+   "type": "review",
+   "abstract_inverted_index": {
+    "Transformers": [
+     0
+    ],
+    "have": [
+     1
+    ],
+    "achieved": [
+     2
+    ],
+    "great": [
+     3
+    ],
+    "success": [
+     4
+    ],
+    "in": [
+     5
+    ],
+    "many": [
+     6
+    ],
+    "fields.": [
+     7
+    ]
+   },
+   "primary_location": {
+    "landing_page_url": null,
+    "source": {
+     "display_name": "Some Venue"
+    }
+   }
+  },
+  {
+   "id": "https://openalex.org/W3",
+   "doi": "https://doi.org/10.1145/3530811",
+   "display_name": "Efficient <i>Transformers</i>: A Survey",
+   "publication_year": 2022,
+   "publication_date": "2022-06-01",
+   "cited_by_count": 1500,
+   "type": "article",
+   "abstract_inverted_index": {
+    "Efficient": [
+     0
+    ],
+    "variants": [
+     1
+    ],
+    "reduce": [
+     2
+    ],
+    "the": [
+     3
+    ],
+    "quadratic": [
+     4
+    ],
+    "cost": [
+     5
+    ],
+    "of": [
+     6
+    ],
+    "attention.": [
+     7
+    ]
+   },
+   "primary_location": {
+    "landing_page_url": null,
+    "source": {
+     "display_name": "Some Venue"
+    }
+   }
+  },
+  {
+   "id": "https://openalex.org/W4",
+   "doi": "https://doi.org/10.1/noabs",
+   "display_name": "No Abstract Paper",
+   "publication_year": 2023,
+   "publication_date": "2023-06-01",
+   "cited_by_count": 999999,
+   "type": "article",
+   "abstract_inverted_index": null,
+   "primary_location": {
+    "landing_page_url": null,
+    "source": {
+     "display_name": "Some Venue"
+    }
+   }
+  },
+  {
+   "id": "https://openalex.org/W5",
+   "doi": "https://doi.org/10.1/notitle",
+   "display_name": null,
+   "publication_year": 2023,
+   "publication_date": "2023-06-01",
+   "cited_by_count": 888888,
+   "type": "article",
+   "abstract_inverted_index": {
+    "Has": [
+     0
+    ],
+    "abstract": [
+     1
+    ],
+    "but": [
+     2
+    ],
+    "no": [
+     3
+    ],
+    "title.": [
+     4
+    ]
+   },
+   "primary_location": {
+    "landing_page_url": null,
+    "source": {
+     "display_name": "Some Venue"
+    }
+   }
+  },
+  {
+   "id": "https://openalex.org/W1",
+   "doi": "https://doi.org/10.48550/arxiv.1706.03762",
+   "display_name": "Attention Is All You Need (dup)",
+   "publication_year": 2017,
+   "publication_date": "2017-06-01",
+   "cited_by_count": 120000,
+   "type": "preprint",
+   "abstract_inverted_index": {
+    "Duplicate": [
+     0
+    ],
+    "entry": [
+     1
+    ],
+    "abstract.": [
+     2
+    ]
+   },
+   "primary_location": {
+    "landing_page_url": null,
+    "source": {
+     "display_name": "Some Venue"
+    }
+   }
+  },
+  {
+   "id": "https://openalex.org/W7",
+   "doi": null,
+   "display_name": "BERT: Pre-training of Deep Bidirectional Transformers",
+   "publication_year": 2019,
+   "publication_date": "2019-06-01",
+   "cited_by_count": 90000,
+   "type": "article",
+   "abstract_inverted_index": {
+    "We": [
+     0
+    ],
+    "introduce": [
+     1
+    ],
+    "BERT,": [
+     2
+    ],
+    "a": [
+     3
+    ],
+    "language": [
+     4
+    ],
+    "representation": [
+     5
+    ],
+    "model.": [
+     6
+    ]
+   },
+   "primary_location": {
+    "landing_page_url": "https://arxiv.org/abs/1810.04805",
+    "source": {
+     "display_name": "Some Venue"
+    }
+   }
+  },
+  {
+   "id": "https://openalex.org/W8",
+   "doi": null,
+   "display_name": "Recent Advances in Attention Routing",
+   "publication_year": 2025,
+   "publication_date": "2025-06-01",
+   "cited_by_count": 10,
+   "type": "article",
+   "abstract_inverted_index": {
+    "We": [
+     0
+    ],
+    "study": [
+     1
+    ],
+    "routing": [
+     2
+    ],
+    "for": [
+     3
+    ],
+    "attention": [
+     4
+    ],
+    "in": [
+     5
+    ],
+    "2025": [
+     6
+    ],
+    "models.": [
+     7
+    ]
+   },
+   "primary_location": {
+    "landing_page_url": null,
+    "source": {
+     "display_name": "Some Venue"
+    }
+   }
+  },
+  {
+   "id": "https://openalex.org/W9",
+   "doi": "10.5555/lra.2024",
+   "display_name": "Long-Range Attention Benchmarks",
+   "publication_year": 2024,
+   "publication_date": "2024-06-01",
+   "cited_by_count": 50,
+   "type": "article",
+   "abstract_inverted_index": {
+    "Benchmarks": [
+     0
+    ],
+    "for": [
+     1
+    ],
+    "long": [
+     2
+    ],
+    "range": [
+     3
+    ],
+    "attention": [
+     4
+    ],
+    "are": [
+     5
+    ],
+    "proposed.": [
+     6
+    ]
+   },
+   "primary_location": {
+    "landing_page_url": null,
+    "source": {
+     "display_name": "Some Venue"
+    }
+   }
+  }
+ ]
+}

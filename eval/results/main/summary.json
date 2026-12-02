@@ -1,0 +1,712 @@
+{
+  "metrics": {
+    "core_score": {
+      "simple_beginner": 0.0,
+      "simple_advanced": 0.0,
+      "simple": 0.0,
+      "n_simple": 9,
+      "principled_beginner": 1.0,
+      "principled_advanced": 1.0,
+      "principled": 1.0,
+      "n_principled": 9,
+      "diff": 1.0,
+      "wins": 7,
+      "pairs": 7
+    },
+    "quiz_para_rate": {
+      "simple_beginner": 0.88,
+      "simple_advanced": 0.95,
+      "simple": 0.9111111111111111,
+      "n_simple": 9,
+      "principled_beginner": 0.6666666666666666,
+      "principled_advanced": 0.5333333333333333,
+      "principled": 0.6222222222222222,
+      "n_principled": 9,
+      "diff": -0.28888888888888886,
+      "wins": 1,
+      "pairs": 7
+    },
+    "avg_sentence_chars": {
+      "simple_beginner": 47.756190476190476,
+      "simple_advanced": 72.60197368421053,
+      "simple": 58.798760790866055,
+      "n_simple": 9,
+      "principled_beginner": 40.36165620371379,
+      "principled_advanced": 52.264619883040936,
+      "principled": 44.32931076348951,
+      "n_principled": 9,
+      "diff": -14.469450027376546,
+      "wins": 6,
+      "pairs": 7
+    },
+    "long_sentence_ratio": {
+      "simple_beginner": 0.37238095238095237,
+      "simple_advanced": 0.7563961988304093,
+      "simple": 0.5430543952473778,
+      "n_simple": 9,
+      "principled_beginner": 0.19704504820828236,
+      "principled_advanced": 0.5346003898635477,
+      "principled": 0.3095634954267042,
+      "n_principled": 9,
+      "diff": -0.23349089982067356,
+      "wins": 6,
+      "pairs": 7
+    },
+    "latin_token_ratio": {
+      "simple_beginner": 0.0822932034348363,
+      "simple_advanced": 0.19107622102674082,
+      "simple": 0.13064121125346054,
+      "n_simple": 9,
+      "principled_beginner": 0.058711875341998364,
+      "principled_advanced": 0.06968661553443671,
+      "principled": 0.062370122072811146,
+      "n_principled": 9,
+      "diff": -0.06827108918064939,
+      "wins": 6,
+      "pairs": 7
+    },
+    "avg_eojeol_chars": {
+      "simple_beginner": 3.558402265402722,
+      "simple_advanced": 3.798340904124608,
+      "simple": 3.665041660390227,
+      "n_simple": 9,
+      "principled_beginner": 3.059573412487909,
+      "principled_advanced": 3.0878060350627523,
+      "principled": 3.0689842866795236,
+      "n_principled": 9,
+      "diff": -0.5960573737107033,
+      "wins": 7,
+      "pairs": 7
+    },
+    "yo_ending_ratio": {
+      "simple_beginner": 0.016666666666666666,
+      "simple_advanced": 0.0,
+      "simple": 0.009259259259259259,
+      "n_simple": 9,
+      "principled_beginner": 1.0,
+      "principled_advanced": 1.0,
+      "principled": 1.0,
+      "n_principled": 9,
+      "diff": 0.9907407407407407,
+      "wins": 7,
+      "pairs": 7
+    },
+    "level_guess_acc": {
+      "simple_beginner": null,
+      "simple_advanced": null,
+      "simple": null,
+      "n_simple": 0,
+      "principled_beginner": null,
+      "principled_advanced": null,
+      "principled": null,
+      "n_principled": 0,
+      "diff": null,
+      "wins": 0,
+      "pairs": 0
+    },
+    "level_fit": {
+      "simple_beginner": null,
+      "simple_advanced": null,
+      "simple": null,
+      "n_simple": 0,
+      "principled_beginner": null,
+      "principled_advanced": null,
+      "principled": null,
+      "n_principled": 0,
+      "diff": null,
+      "wins": 0,
+      "pairs": 0
+    },
+    "naturalness": {
+      "simple_beginner": null,
+      "simple_advanced": null,
+      "simple": null,
+      "n_simple": 0,
+      "principled_beginner": null,
+      "principled_advanced": null,
+      "principled": null,
+      "n_principled": 0,
+      "diff": null,
+      "wins": 0,
+      "pairs": 0
+    },
+    "translationese_count": {
+      "simple_beginner": null,
+      "simple_advanced": null,
+      "simple": null,
+      "n_simple": 0,
+      "principled_beginner": null,
+      "principled_advanced": null,
+      "principled": null,
+      "n_principled": 0,
+      "diff": null,
+      "wins": 0,
+      "pairs": 0
+    },
+    "p1_yes": {
+      "simple_beginner": null,
+      "simple_advanced": null,
+      "simple": null,
+      "n_simple": 0,
+      "principled_beginner": null,
+      "principled_advanced": null,
+      "principled": null,
+      "n_principled": 0,
+      "diff": null,
+      "wins": 0,
+      "pairs": 0
+    },
+    "p8_misconception": {
+      "simple_beginner": null,
+      "simple_advanced": null,
+      "simple": null,
+      "n_simple": 0,
+      "principled_beginner": null,
+      "principled_advanced": null,
+      "principled": null,
+      "n_principled": 0,
+      "diff": null,
+      "wins": 0,
+      "pairs": 0
+    },
+    "fact_accuracy": {
+      "simple_beginner": null,
+      "simple_advanced": null,
+      "simple": null,
+      "n_simple": 0,
+      "principled_beginner": null,
+      "principled_advanced": null,
+      "principled": null,
+      "n_principled": 0,
+      "diff": null,
+      "wins": 0,
+      "pairs": 0
+    },
+    "fact_wrong_ratio": {
+      "simple_beginner": null,
+      "simple_advanced": null,
+      "simple": null,
+      "n_simple": 0,
+      "principled_beginner": null,
+      "principled_advanced": null,
+      "principled": null,
+      "n_principled": 0,
+      "diff": null,
+      "wins": 0,
+      "pairs": 0
+    }
+  },
+  "domain": {
+    "core_score": {
+      "cs": {
+        "simple": 0.0,
+        "n_simple": 9,
+        "principled": 1.0,
+        "n_principled": 9,
+        "diff": 1.0,
+        "wins": 7,
+        "pairs": 7
+      },
+      "liberal": {
+        "simple": null,
+        "n_simple": 0,
+        "principled": null,
+        "n_principled": 0,
+        "diff": null,
+        "wins": 0,
+        "pairs": 0
+      }
+    },
+    "quiz_para_rate": {
+      "cs": {
+        "simple": 0.9111111111111111,
+        "n_simple": 9,
+        "principled": 0.6222222222222222,
+        "n_principled": 9,
+        "diff": -0.28888888888888886,
+        "wins": 1,
+        "pairs": 7
+      },
+      "liberal": {
+        "simple": null,
+        "n_simple": 0,
+        "principled": null,
+        "n_principled": 0,
+        "diff": null,
+        "wins": 0,
+        "pairs": 0
+      }
+    },
+    "avg_sentence_chars": {
+      "cs": {
+        "simple": 58.798760790866055,
+        "n_simple": 9,
+        "principled": 44.32931076348951,
+        "n_principled": 9,
+        "diff": -14.469450027376546,
+        "wins": 6,
+        "pairs": 7
+      },
+      "liberal": {
+        "simple": null,
+        "n_simple": 0,
+        "principled": null,
+        "n_principled": 0,
+        "diff": null,
+        "wins": 0,
+        "pairs": 0
+      }
+    },
+    "long_sentence_ratio": {
+      "cs": {
+        "simple": 0.5430543952473778,
+        "n_simple": 9,
+        "principled": 0.3095634954267042,
+        "n_principled": 9,
+        "diff": -0.23349089982067356,
+        "wins": 6,
+        "pairs": 7
+      },
+      "liberal": {
+        "simple": null,
+        "n_simple": 0,
+        "principled": null,
+        "n_principled": 0,
+        "diff": null,
+        "wins": 0,
+        "pairs": 0
+      }
+    },
+    "latin_token_ratio": {
+      "cs": {
+        "simple": 0.13064121125346054,
+        "n_simple": 9,
+        "principled": 0.062370122072811146,
+        "n_principled": 9,
+        "diff": -0.06827108918064939,
+        "wins": 6,
+        "pairs": 7
+      },
+      "liberal": {
+        "simple": null,
+        "n_simple": 0,
+        "principled": null,
+        "n_principled": 0,
+        "diff": null,
+        "wins": 0,
+        "pairs": 0
+      }
+    },
+    "avg_eojeol_chars": {
+      "cs": {
+        "simple": 3.665041660390227,
+        "n_simple": 9,
+        "principled": 3.0689842866795236,
+        "n_principled": 9,
+        "diff": -0.5960573737107033,
+        "wins": 7,
+        "pairs": 7
+      },
+      "liberal": {
+        "simple": null,
+        "n_simple": 0,
+        "principled": null,
+        "n_principled": 0,
+        "diff": null,
+        "wins": 0,
+        "pairs": 0
+      }
+    },
+    "yo_ending_ratio": {
+      "cs": {
+        "simple": 0.009259259259259259,
+        "n_simple": 9,
+        "principled": 1.0,
+        "n_principled": 9,
+        "diff": 0.9907407407407407,
+        "wins": 7,
+        "pairs": 7
+      },
+      "liberal": {
+        "simple": null,
+        "n_simple": 0,
+        "principled": null,
+        "n_principled": 0,
+        "diff": null,
+        "wins": 0,
+        "pairs": 0
+      }
+    },
+    "level_guess_acc": {
+      "cs": {
+        "simple": null,
+        "n_simple": 0,
+        "principled": null,
+        "n_principled": 0,
+        "diff": null,
+        "wins": 0,
+        "pairs": 0
+      },
+      "liberal": {
+        "simple": null,
+        "n_simple": 0,
+        "principled": null,
+        "n_principled": 0,
+        "diff": null,
+        "wins": 0,
+        "pairs": 0
+      }
+    },
+    "level_fit": {
+      "cs": {
+        "simple": null,
+        "n_simple": 0,
+        "principled": null,
+        "n_principled": 0,
+        "diff": null,
+        "wins": 0,
+        "pairs": 0
+      },
+      "liberal": {
+        "simple": null,
+        "n_simple": 0,
+        "principled": null,
+        "n_principled": 0,
+        "diff": null,
+        "wins": 0,
+        "pairs": 0
+      }
+    },
+    "naturalness": {
+      "cs": {
+        "simple": null,
+        "n_simple": 0,
+        "principled": null,
+        "n_principled": 0,
+        "diff": null,
+        "wins": 0,
+        "pairs": 0
+      },
+      "liberal": {
+        "simple": null,
+        "n_simple": 0,
+        "principled": null,
+        "n_principled": 0,
+        "diff": null,
+        "wins": 0,
+        "pairs": 0
+      }
+    },
+    "translationese_count": {
+      "cs": {
+        "simple": null,
+        "n_simple": 0,
+        "principled": null,
+        "n_principled": 0,
+        "diff": null,
+        "wins": 0,
+        "pairs": 0
+      },
+      "liberal": {
+        "simple": null,
+        "n_simple": 0,
+        "principled": null,
+        "n_principled": 0,
+        "diff": null,
+        "wins": 0,
+        "pairs": 0
+      }
+    },
+    "p1_yes": {
+      "cs": {
+        "simple": null,
+        "n_simple": 0,
+        "principled": null,
+        "n_principled": 0,
+        "diff": null,
+        "wins": 0,
+        "pairs": 0
+      },
+      "liberal": {
+        "simple": null,
+        "n_simple": 0,
+        "principled": null,
+        "n_principled": 0,
+        "diff": null,
+        "wins": 0,
+        "pairs": 0
+      }
+    },
+    "p8_misconception": {
+      "cs": {
+        "simple": null,
+        "n_simple": 0,
+        "principled": null,
+        "n_principled": 0,
+        "diff": null,
+        "wins": 0,
+        "pairs": 0
+      },
+      "liberal": {
+        "simple": null,
+        "n_simple": 0,
+        "principled": null,
+        "n_principled": 0,
+        "diff": null,
+        "wins": 0,
+        "pairs": 0
+      }
+    },
+    "fact_accuracy": {
+      "cs": {
+        "simple": null,
+        "n_simple": 0,
+        "principled": null,
+        "n_principled": 0,
+        "diff": null,
+        "wins": 0,
+        "pairs": 0
+      },
+      "liberal": {
+        "simple": null,
+        "n_simple": 0,
+        "principled": null,
+        "n_principled": 0,
+        "diff": null,
+        "wins": 0,
+        "pairs": 0
+      }
+    },
+    "fact_wrong_ratio": {
+      "cs": {
+        "simple": null,
+        "n_simple": 0,
+        "principled": null,
+        "n_principled": 0,
+        "diff": null,
+        "wins": 0,
+        "pairs": 0
+      },
+      "liberal": {
+        "simple": null,
+        "n_simple": 0,
+        "principled": null,
+        "n_principled": 0,
+        "diff": null,
+        "wins": 0,
+        "pairs": 0
+      }
+    }
+  },
+  "direction_agreement": {
+    "same": 0,
+    "total": 0
+  },
+  "checklist": {
+    "K1": {
+      "simple": 0,
+      "cs_simple": 0,
+      "liberal_simple": null,
+      "principled": 1,
+      "cs_principled": 1,
+      "liberal_principled": null
+    },
+    "K2": {
+      "simple": 0,
+      "cs_simple": 0,
+      "liberal_simple": null,
+      "principled": 1,
+      "cs_principled": 1,
+      "liberal_principled": null
+    },
+    "K3": {
+      "simple": 0,
+      "cs_simple": 0,
+      "liberal_simple": null,
+      "principled": 1,
+      "cs_principled": 1,
+      "liberal_principled": null
+    },
+    "K4": {
+      "simple": 0,
+      "cs_simple": 0,
+      "liberal_simple": null,
+      "principled": 1,
+      "cs_principled": 1,
+      "liberal_principled": null
+    },
+    "K5": {
+      "simple": 0,
+      "cs_simple": 0,
+      "liberal_simple": null,
+      "principled": 1,
+      "cs_principled": 1,
+      "liberal_principled": null
+    },
+    "E1": {
+      "simple": 0,
+      "cs_simple": 0,
+      "liberal_simple": null,
+      "principled": 1,
+      "cs_principled": 1,
+      "liberal_principled": null
+    },
+    "E2": {
+      "simple": 0,
+      "cs_simple": 0,
+      "liberal_simple": null,
+      "principled": 1,
+      "cs_principled": 1,
+      "liberal_principled": null
+    },
+    "E3": {
+      "simple": 0.8888888888888888,
+      "cs_simple": 0.8888888888888888,
+      "liberal_simple": null,
+      "principled": 1,
+      "cs_principled": 1,
+      "liberal_principled": null
+    },
+    "E4": {
+      "simple": 0,
+      "cs_simple": 0,
+      "liberal_simple": null,
+      "principled": 0.3333333333333333,
+      "cs_principled": 0.3333333333333333,
+      "liberal_principled": null
+    },
+    "E5": {
+      "simple": null,
+      "cs_simple": null,
+      "liberal_simple": null,
+      "principled": 1.0,
+      "cs_principled": 1.0,
+      "liberal_principled": null
+    },
+    "E6": {
+      "simple": null,
+      "cs_simple": null,
+      "liberal_simple": null,
+      "principled": 0.7362519662519662,
+      "cs_principled": 0.7362519662519662,
+      "liberal_principled": null
+    },
+    "E7": {
+      "simple": 1,
+      "cs_simple": 1,
+      "liberal_simple": null,
+      "principled": 1,
+      "cs_principled": 1,
+      "liberal_principled": null
+    },
+    "E8": {
+      "simple": 0,
+      "cs_simple": 0,
+      "liberal_simple": null,
+      "principled": 1,
+      "cs_principled": 1,
+      "liberal_principled": null
+    }
+  },
+  "generation": {
+    "cs_simple": {
+      "planned": 12,
+      "ok": 9,
+      "failed": 3,
+      "retries": 2,
+      "fallback_used": 0,
+      "models": [
+        "gemini-3.5-flash"
+      ],
+      "diagrams_per_material": 0,
+      "avg_elapsed_sec": 73.41244444444445,
+      "citations_removed": 0
+    },
+    "cs_principled": {
+      "planned": 12,
+      "ok": 9,
+      "failed": 3,
+      "retries": 0,
+      "fallback_used": 0,
+      "models": [
+        "gemini-3.5-flash"
+      ],
+      "diagrams_per_material": 5,
+      "avg_elapsed_sec": 73.407,
+      "citations_removed": 0
+    },
+    "liberal_simple": {
+      "planned": 8,
+      "ok": 0,
+      "failed": 0,
+      "retries": 0,
+      "fallback_used": 0,
+      "models": [],
+      "diagrams_per_material": null,
+      "avg_elapsed_sec": null,
+      "citations_removed": 0
+    },
+    "liberal_principled": {
+      "planned": 8,
+      "ok": 0,
+      "failed": 0,
+      "retries": 0,
+      "fallback_used": 0,
+      "models": [],
+      "diagrams_per_material": null,
+      "avg_elapsed_sec": null,
+      "citations_removed": 0
+    },
+    "all_simple": {
+      "planned": 20,
+      "ok": 9,
+      "failed": 3,
+      "retries": 2,
+      "fallback_used": 0,
+      "models": [
+        "gemini-3.5-flash"
+      ],
+      "diagrams_per_material": 0,
+      "avg_elapsed_sec": 73.41244444444445,
+      "citations_removed": 0
+    },
+    "all_principled": {
+      "planned": 20,
+      "ok": 9,
+      "failed": 3,
+      "retries": 0,
+      "fallback_used": 0,
+      "models": [
+        "gemini-3.5-flash"
+      ],
+      "diagrams_per_material": 5,
+      "avg_elapsed_sec": 73.407,
+      "citations_removed": 0
+    }
+  },
+  "excluded_pairs": [
+    "T02 심화(원칙 생성 실패)",
+    "T03 심화(원칙 생성 실패)",
+    "T05 입문(단순 생성 실패)",
+    "T05 심화(단순 생성 실패)",
+    "T06 심화(단순 생성 실패, 원칙 생성 실패)",
+    "T07 입문(아직 생성 안 함)",
+    "T07 심화(아직 생성 안 함)",
+    "T08 입문(아직 생성 안 함)",
+    "T08 심화(아직 생성 안 함)",
+    "T09 입문(아직 생성 안 함)",
+    "T09 심화(아직 생성 안 함)",
+    "T10 입문(아직 생성 안 함)",
+    "T10 심화(아직 생성 안 함)"
+  ],
+  "render_method": [
+    "browser"
+  ],
+  "counts": {
+    "ok": 18,
+    "failed": 6,
+    "planned": 40
+  },
+  "warnings": [],
+  "run_id": "main"
+}

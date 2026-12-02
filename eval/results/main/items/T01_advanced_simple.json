@@ -1,0 +1,141 @@
+{
+  "item_id": "T01_advanced_simple",
+  "topic_id": "T01",
+  "topic": "트랜스포머 어텐션",
+  "scope": "",
+  "level": "advanced",
+  "variant": "simple",
+  "profile_key": "student",
+  "domain": "cs",
+  "status": "ok",
+  "prompt_text": "## [요청]\n트랜스포머 어텐션에 대해 심화 수준으로 설명해 줘. 마지막에 이해도 퀴즈 5문항을 내 줘.\n\n## [출력 형식]\n반드시 아래 JSON 객체 하나만 출력하라. JSON 앞뒤에 설명 문장이나 ``` 코드블록을 붙이지 마라.\n{\"title\": \"...\",\n \"sections\": [{\"id\": \"s1\", \"heading\": \"...\", \"paragraphs\": [{\"id\": \"s1p1\", \"text\": \"...\"}]}],\n \"quiz\": [{\"q\": \"...\", \"choices\": [\"...\"], \"answer\": 0, \"explanation\": \"...\", \"source_paragraph\": \"s1p1\"}]}\n규칙:\n- sections[].id는 \"s1\", \"s2\"… 순서대로, paragraphs[].id는 \"s{섹션번호}p{문단번호}\" (예: s2p3).\n- 객관식은 choices에 보기를 넣고 answer는 0부터 시작하는 정답 번호. 단답은 choices를 빈 배열 [], answer는 정답 문자열.\n- quiz[].source_paragraph는 정답 근거가 있는 문단 id.\n- 모든 문자열은 한국어로 쓴다.",
+  "prompt_sha256": "5451c1a2e1040318afa6becb6eddc77b2cc65cae14f1bf16c190fb504a2a97bf",
+  "papers": null,
+  "llm": {
+    "provider": "gemini",
+    "model": "gemini-3.5-flash",
+    "retries": 1,
+    "fallback": false,
+    "fallback_reason": null,
+    "secondary_failure_reason": null,
+    "elapsed_ms": 174998,
+    "attempts": [
+      {
+        "provider": "gemini",
+        "model": "gemini-3.5-flash",
+        "status_code": 503,
+        "outcome": "retryable_error",
+        "message": "UNAVAILABLE This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+        "wait_before_sec": 0.0
+      },
+      {
+        "provider": "gemini",
+        "model": "gemini-3.5-flash",
+        "status_code": 200,
+        "outcome": "ok",
+        "message": "",
+        "wait_before_sec": 2.0
+      }
+    ],
+    "demo_cached": false
+  },
+  "material": {
+    "title": "트랜스포머 어텐션 메커니즘의 심화 분석",
+    "sections": [
+      {
+        "id": "s1",
+        "heading": "셀프 어텐션과 쿼리-키-밸류(QKV) 연산의 수학적 구조",
+        "paragraphs": [
+          {
+            "id": "s1p1",
+            "text": "트랜스포머의 핵심인 스케일드 닷 프로덕트 어텐션(Scaled Dot-Product Attention)은 입력 임베딩 행렬 X에 각각의 가중치 행렬 W_Q, W_K, W_V를 곱하여 Query(Q), Key(K), Value(V) 행렬을 생성한다. 이때 Q와 K의 점적(Dot Product)을 통해 단어 간의 유사도를 측정하며, 차원 수 d_k의 제곱근으로 나누어주는 스케일링을 적용한다. 스케일링은 d_k가 크어질 때 점적 결과의 절댓값이 커져 소프트맥스(Softmax) 함수의 기울기 소멸(Gradient Vanishing) 문제가 발생하는 것을 방지한다. 최종적으로 소프트맥스를 취한 확률 분포를 V에 곱하여 각 토큰의 맥락이 반영된 표현 벡터를 얻는다."
+          }
+        ]
+      },
+      {
+        "id": "s2",
+        "heading": "멀티 헤드 어텐션과 표현 공간의 분할",
+        "paragraphs": [
+          {
+            "id": "s2p1",
+            "text": "멀티 헤드 어텐션(Multi-Head Attention)은 Q, K, V를 단일 공간에서 처리하는 대신 h개의 서로 다른 사상 공간(Subspace)으로 프로젝션하여 병렬로 어텐션을 수행한다. 이를 통해 모델은 동일한 문장 내에서도 서술 관계, 대명사 지칭 관계 등 다양한 관점의 상관관계를 동시에 학습할 수 있다. 각 헤드에서 출력된 어텐션 결과 벡터들은 하나로 연결(Concat)된 후 최종 가중치 행렬 W_O와 곱해져 원래 차원으로 복원된다."
+          }
+        ]
+      },
+      {
+        "id": "s3",
+        "heading": "마스크드 어텐션 및 위치 인코딩",
+        "paragraphs": [
+          {
+            "id": "s3p1",
+            "text": "디코더에서 사용되는 마스크드 멀티 헤드 어텐션(Masked Multi-Head Attention)은 미래의 토큰 정보를 참조하지 못하도록 Softmax 연산 전 상삼각 행렬 위치에 음의 무한대(-inf)를 더해 확률을 0으로 만든다. 또한, 행렬 연산 자체에는 순서 정보가 없으므로 삼각함수 기반의 사인/코사인 위치 인코딩(Positional Encoding)이나 상대적 위치 인코딩을 입력 임베딩에 더해 토큰의 위치적 맥락을 주입한다."
+          }
+        ]
+      }
+    ],
+    "quiz": [
+      {
+        "q": "스케일드 닷 프로덕트 어텐션에서 Q와 K의 점적 결과를 root(d_k)로 나누어주는 주된 이유는 무엇인가?",
+        "choices": [
+          "Value 행렬의 차원을 맞추기 위해",
+          "소프트맥스 함수의 기울기 소멸 문제를 방지하기 위해",
+          "미래 토큰의 정보를 차단하기 위해",
+          "멀티 헤드의 개수를 늘리기 위해"
+        ],
+        "answer": 1,
+        "explanation": "d_k가 커지면 점적 값이 커져 소프트맥스 함수의 출력 영역이 포화되고 기울기 소멸 문제가 발생하므로, root(d_k)로 스케일링하여 이를 방지합니다.",
+        "source_paragraph": "s1p1"
+      },
+      {
+        "q": "멀티 헤드 어텐션을 사용할 때 얻을 수 있는 주요 이점은 무엇인가?",
+        "choices": [
+          "연산 속도를 선형적으로 줄일 수 있다.",
+          "단어의 순서 정보를 완전히 대체할 수 있다.",
+          "다양한 부분 공간에서 서로 다른 맥락적 관계를 동시에 포착할 수 있다.",
+          "마스킹 처리 과정을 생략할 수 있다."
+        ],
+        "answer": 2,
+        "explanation": "Q, K, V를 여러 하위 공간으로 프로젝션하여 병렬 연산함으로써 다양한 관점의 상관관계를 동시에 학습할 수 있습니다.",
+        "source_paragraph": "s2p1"
+      },
+      {
+        "q": "디코더의 마스크드 어텐션에서 미래 토큰을 참조하지 못하게 하기 위해 Softmax 연산 전에 더해주는 값은 무엇인가?",
+        "choices": [
+          "0",
+          "1",
+          "양의 무한대(+inf)",
+          "음의 무한대(-inf)"
+        ],
+        "answer": 3,
+        "explanation": "Softmax 입력 직전에 음의 무한대(-inf)를 더하면 exp(-inf)가 0이 되어 미래 토큰에 대한 어텐션 가중치가 0이 됩니다.",
+        "source_paragraph": "s3p1"
+      },
+      {
+        "q": "각 헤드에서 계산된 어텐션 출력 벡터들을 합치기 위해 사용하는 연산은 무엇인가?",
+        "choices": [
+          "연결(Concat)",
+          "평균(Average)",
+          "소프트맥스(Softmax)",
+          "행렬식(Determinant)"
+        ],
+        "answer": 0,
+        "explanation": "각 어텐션 헤드의 출력은 Concat(연결)된 후 가중치 행렬 W_O와 곱해져 원래 차원으로 복원됩니다.",
+        "source_paragraph": "s2p1"
+      },
+      {
+        "q": "트랜스포머 모델에서 행렬 연산 특성상 결여되어 있는 순서 정보를 주입하기 위해 사용하는 기법을 쓰시오.",
+        "choices": [],
+        "answer": "위치 인코딩",
+        "explanation": "행렬 연산에는 순서 정보가 없으므로 삼각함수 등을 이용한 위치 인코딩(Positional Encoding)을 입력에 더해줍니다.",
+        "source_paragraph": "s3p1"
+      }
+    ]
+  },
+  "citations": null,
+  "error": null,
+  "raw_output": null,
+  "runs": 2,
+  "gemini_timeout_sec": 180.0,
+  "started_at": "2026-12-02T17:03:40",
+  "finished_at": "2026-12-02T17:06:35"
+}

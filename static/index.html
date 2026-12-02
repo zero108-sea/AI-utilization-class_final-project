@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#2f5bd3">
+  <title>에듀핏</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <!-- 공통 상단 메뉴: 자료 만들기 / 내 자료함 / 프로필 (해시 라우팅, app.js route()) -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="logo" href="#/new"><img src="/favicon.svg" alt="" width="24" height="24">에듀핏</a>
+      <nav class="menu" aria-label="주 메뉴">
+        <a class="menu-item" href="#/new" data-route="new">에듀핏</a>
+        <a class="menu-item" href="#/library" data-route="library">내 자료함</a>
+        <a class="menu-item" href="#/profile" data-route="profile">프로필</a>
+      </nav>
+      <!-- 5단계 데모 모드 배지: GET /api/demo 의 enabled 가 true 일 때만 보임. 누르면 화면 안 모달 -->
+      <button id="demo-badge" class="demo-badge" type="button" hidden>데모 모드</button>
+    </div>
+  </header>
+
+  <main class="page" id="page">
+    <p id="boot-loading" class="hint">화면을 준비하고 있어요…</p>
+
+    <!-- ================================================================ -->
+    <!-- S1 프로필 (#/profile) -->
+    <!-- ================================================================ -->
+    <section id="view-profile" class="view" hidden>
+      <h1 tabindex="-1">누구에게 맞춘 교재를 만들까요?</h1>
+      <p class="lead">한 번만 적어 두면 다음부터는 이 프로필에 맞춰 자료를 만들어요. 언제든 고칠 수 있어요.</p>
+
+      <div id="profile-notice" class="notice" role="status" hidden></div>
+      <div id="profile-load-error" class="error-box" role="alert" hidden>
+        <p class="error-title" id="profile-load-error-text"></p>
+        <button id="btn-profile-reload" type="button" class="btn">다시 불러오기</button>
+      </div>
+
+      <!-- S1-1 프로필 입력 폼 -->
+      <form id="profile-form" class="card" novalidate hidden>
+        <fieldset class="field">
+          <legend>나는 <span class="req">필수</span></legend>
+          <div class="chips" id="role-options" role="radiogroup" aria-label="나는"></div>
+          <p id="role-error" class="field-error" hidden></p>
+        </fieldset>
+
+        <div class="field">
+          <label for="major">전공 또는 직무 <span class="req">필수</span></label>
+          <input id="major" name="major" type="text" maxlength="50" placeholder="예: 컴퓨터공학과 3학년, 백엔드 개발자 3년차"
+            autocomplete="off" required>
+          <p class="hint">도입 비유를 이 분야와 연결해서 써요. 50자까지 쓸 수 있어요.</p>
+          <p id="major-error" class="field-error" hidden></p>
+        </div>
+
+        <fieldset class="field">
+          <legend>이 분야 수준 <span class="req">필수</span></legend>
+          <div class="chips" id="level-options" role="radiogroup" aria-label="이 분야 수준"></div>
+          <p id="level-error" class="field-error" hidden></p>
+        </fieldset>
+
+        <div class="row">
+          <fieldset class="field">
+            <legend>목적</legend>
+            <div class="chips" id="goal-options" role="radiogroup" aria-label="목적"></div>
+            <p id="goal-error" class="field-error" hidden></p>
+          </fieldset>
+
+          <fieldset class="field">
+            <legend>선호 형식</legend>
+            <div class="chips" id="preferred_format-options" role="radiogroup" aria-label="선호 형식"></div>
+            <p id="preferred_format-error" class="field-error" hidden></p>
+          </fieldset>
+        </div>
+
+        <div class="field">
+          <label for="daily_minutes">하루 학습 시간<span class="sr-only"> (분 단위)</span></label>
+          <div class="inline-input">
+            <input id="daily_minutes" name="daily_minutes" type="number" min="1" max="600" step="1" value="30"
+              inputmode="numeric">
+            <span class="inline-unit" aria-hidden="true">분</span>
+          </div>
+          <p id="daily_minutes-error" class="field-error" hidden></p>
+        </div>
+
+        <!-- S1-2 저장 버튼 줄: 왼쪽 저장 상태, 오른쪽 끝 버튼 (S2 하단 버튼 줄과 같은 .create-bar) -->
+        <div class="create-bar">
+          <span id="profile-save-msg" class="hint" aria-live="polite"></span>
+          <div class="create-bar-end">
+            <button id="btn-save-profile" type="submit" class="btn btn-primary">저장하고 자료 만들기</button>
+          </div>
+        </div>
+      </form>
+
+      <!-- S1-3 내 약점 목록 -->
+      <section class="card" id="weakness-card" hidden>
+        <!-- S1-3 카운트 뱃지: 다음 자료에 반영되는 약점 수 / 최대 수 (profile.js renderCount()) -->
+        <h2>내 약점 <span id="weakness-count" class="badge badge-small"></span></h2>
+        <p class="hint">자료를 읽다가 한 질문과 퀴즈 오답에서 자동으로 모여요. 최근 순으로 최대 5개가 다음 자료를 만들 때 들어가요.</p>
+        <ul id="weakness-list" class="weakness-list"></ul>
+        <p id="weakness-empty" class="empty" hidden>아직 없어요. 자료를 읽다가 모르는 문장을 드래그해 보세요.</p>
+        <p id="weakness-error" class="field-error" role="alert" hidden></p>
+      </section>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- S2 자료 만들기 (#/new) -->
+    <!-- ================================================================ -->
+    <section id="view-new" class="view" hidden>
+      <h1 tabindex="-1">무엇을 배우고 싶나요?</h1>
+      <p class="lead">주제를 적고 [자료 만들기]를 누르면 AI가 나만의 맞춤 교재를 만들어 드립니다.</p>
+
+      <!-- 프로필이 없을 때 (설계 8.3) -->
+      <div id="create-need-profile" class="notice" hidden>
+        <p>먼저 프로필을 저장해 주세요. 프로필에 맞춰 교재를 만들어요.</p>
+        <a class="btn btn-primary" href="#/profile">프로필로 가기</a>
+      </div>
+      <div id="create-load-error" class="error-box" role="alert" hidden>
+        <p class="error-title" id="create-load-error-text"></p>
+        <button id="btn-create-reload" type="button" class="btn">다시 불러오기</button>
+      </div>
+
+      <!-- S2 데모 안내 + 주제 칩 (5단계 D5-15, 데모 모드일 때만) -->
+      <div id="demo-notice" class="notice demo-notice" hidden>
+        <p id="demo-notice-text"></p>
+        <div id="demo-chips" class="chips" role="group" aria-label="미리 만든 자료 주제"></div>
+        <p id="demo-chip-msg" class="hint" aria-live="polite" hidden></p>
+      </div>
+
+      <!-- S2-1 생성 폼 -->
+      <form id="material-form" class="card" novalidate hidden>
+        <div class="field">
+          <label for="topic">주제 <span class="req">필수</span></label>
+          <input id="topic" name="topic" type="text" maxlength="100" placeholder="예: 트랜스포머" autocomplete="off" required>
+          <p id="topic-error" class="field-error" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="scope">세부 범위</label>
+          <input id="scope" name="scope" type="text" maxlength="300" placeholder="예: 셀프 어텐션 위주로" autocomplete="off">
+          <p id="scope-error" class="field-error" hidden></p>
+        </div>
+
+        <div class="row">
+          <fieldset class="field">
+            <legend>분량</legend>
+            <div class="chips" role="radiogroup" aria-label="분량">
+              <label class="chip"><input type="radio" name="length" value="short"> 짧게 3섹션</label>
+              <label class="chip"><input type="radio" name="length" value="normal" checked> 보통 4~5섹션</label>
+            </div>
+            <p id="length-error" class="field-error" hidden></p>
+          </fieldset>
+
+          <!-- S2-1 관련 논문 (4단계, 기본 켬 D4-11) -->
+          <fieldset class="field">
+            <legend>관련 논문</legend>
+            <label class="check-row">
+              <input id="include_papers" name="include_papers" type="checkbox" checked
+                aria-labelledby="include-papers-label" aria-describedby="include-papers-hint">
+              <span class="check-row-text">
+                <span class="check-row-label" id="include-papers-label">포함</span>
+                <span class="hint" id="include-papers-hint">관련 논문 초록을 찾아 근거로 인용합니다</span>
+              </span>
+            </label>
+          </fieldset>
+        </div>
+
+        <!-- S2-1 현재 프로필 요약 -->
+        <p id="profile-line" class="profile-line"></p>
+
+        <!-- 하단 버튼 줄: 왼쪽 S2-2 프롬프트 펼쳐보기, 오른쪽 예상 시간 + S2-3 만들기 버튼 -->
+        <div class="create-bar">
+          <button id="btn-preview" type="button" class="btn btn-ghost" aria-expanded="false" aria-controls="prompt-box">프롬프트 펼쳐보기</button>
+          <div class="create-bar-end">
+            <span class="hint" id="create-time-hint">보통 20~40초 걸려요</span>
+            <button id="btn-create" type="submit" class="btn btn-primary">자료 만들기</button>
+          </div>
+        </div>
+
+        <!-- S2-4 진행 상태 (GET /api/jobs/{job_id} 1초마다) -->
+        <div id="status" class="status" aria-live="polite" hidden>
+          <span class="spinner" aria-hidden="true"></span>
+          <div class="status-main">
+            <ol class="steps" id="progress-steps" aria-label="진행 단계">
+              <li data-step="papers">① 논문 찾기<span class="step-note" id="step-papers-note"></span></li>
+              <li data-step="generate">② 본문 생성<span class="step-note" id="step-generate-note"></span></li>
+              <li data-step="save">③ 저장</li>
+            </ol>
+            <p id="status-text"></p>
+            <p id="status-demo" class="hint" hidden></p>
+            <p class="status-meta">
+              <span id="status-elapsed" class="hint"></span>
+              <span id="status-fallback" class="badge badge-warn" hidden>대체 모델 사용</span>
+            </p>
+            <p class="hint" id="status-sub"></p>
+          </div>
+        </div>
+
+        <!-- S2-2 펼친 프롬프트 (버튼 줄 아래, 카드 전체 너비) -->
+        <section class="prompt-area">
+          <p id="preview-note" class="hint" aria-live="polite" hidden></p>
+          <!-- S2-2 미리보기의 데모 캐시 안내 한 줄 (demo.message) -->
+          <p id="preview-demo" class="demo-line" hidden></p>
+          <!-- S2-2 미리보기의 논문 검색 결과 한 줄 (papers.message) -->
+          <p id="preview-papers" class="papers-line" hidden></p>
+          <details id="prompt-box" hidden>
+            <summary>만들어진 프롬프트 (AI에 그대로 보내는 글이에요)</summary>
+            <div class="prompt-tools">
+              <button id="btn-copy-prompt" type="button" class="btn btn-small">전문 복사</button>
+              <span id="copy-prompt-msg" class="hint" aria-live="polite"></span>
+            </div>
+            <div id="prompt-blocks"></div>
+            <details class="prompt-full">
+              <summary>전문 한 번에 보기</summary>
+              <pre id="prompt-text"></pre>
+            </details>
+          </details>
+        </section>
+      </form>
+
+      <!-- S2-5 오류 (alert 대신 화면 안 상자) -->
+      <div id="error" class="error-box" role="alert" hidden>
+        <p id="error-message" class="error-title"></p>
+        <p id="error-hint" class="hint"></p>
+        <!-- 모델별 실패 이유 (한 모델당 한 줄) -->
+        <ul id="error-lines" class="error-lines" hidden></ul>
+        <details id="error-raw-box" hidden>
+          <summary>AI가 보낸 원문 앞부분 보기</summary>
+          <pre id="error-raw"></pre>
+        </details>
+        <details id="error-attempts-box" hidden>
+          <summary>시도 기록 보기</summary>
+          <div id="error-attempts"></div>
+        </details>
+        <div class="actions">
+          <button id="btn-retry" type="button" class="btn">다시 시도</button>
+          <a id="btn-error-profile" class="btn" href="#/profile" hidden>프로필로 가기</a>
+        </div>
+        <p id="error-retry-note" class="hint" hidden></p>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- S3 자료 읽기 (#/m/{id}, #/m/{id}/p/{pid}) — 본문(2단계) + 드래그 질문·더 쉽게(3단계, js/qa.js) + 인용·떠올려 보기·퀴즈 버튼(4단계) -->
+    <!-- ================================================================ -->
+    <section id="view-material" class="view view-wide" hidden>
+      <p id="material-loading" class="hint" hidden>자료를 불러오고 있어요…</p>
+      <div id="material-error" class="error-box" role="alert" hidden>
+        <p class="error-title" id="material-error-text"></p>
+        <div class="actions">
+          <button id="btn-material-reload" type="button" class="btn">다시 불러오기</button>
+          <a class="btn" href="#/library">내 자료함으로</a>
+        </div>
+      </div>
+
+      <div id="material-wrap" hidden>
+        <!-- S3-1 상단 정보줄 -->
+        <header id="material-header" class="material-header"></header>
+        <!-- S4 → S3 "관련 문단 보기"로 왔을 때: 퀴즈로 돌아가기 줄 (4단계 설계 8.3 ⑥) -->
+        <div id="quiz-return" class="quiz-return" role="region" aria-label="풀던 퀴즈" hidden></div>
+        <p id="diagram-notice" class="notice notice-small" hidden>도식을 불러오지 못해 글만 보여 드려요.</p>
+
+        <!-- S3-2 목차 (900px 미만: 상단 드롭다운) -->
+        <div class="toc-select-wrap">
+          <label for="toc-select" class="sr-only">목차로 이동</label>
+          <select id="toc-select"></select>
+        </div>
+
+        <div class="reader-layout">
+          <nav id="toc" class="toc" aria-label="목차">
+            <p class="toc-title">목차</p>
+            <ol id="toc-list"></ol>
+          </nav>
+
+          <!-- S3-3 ~ S3-5 본문 (문단마다 data-pid. 고친 문단 뒤에 편집줄·비교 상자가 형제 요소로 붙음) -->
+          <article id="material-body" class="reader"></article>
+
+          <!-- S3-6 드래그 태그 팝업 (js/qa.js showPopup(). 선택 위 8px, 위가 가리면·터치면 아래) -->
+          <div id="ask-popup" class="ask-popup" role="toolbar" aria-label="고른 글에 대해 묻기" hidden>
+            <div class="ask-popup-buttons">
+              <button type="button" class="ask-btn" data-tag="why">왜?</button>
+              <button type="button" class="ask-btn" data-tag="example">예를 들면?</button>
+              <button type="button" class="ask-btn" data-tag="easier">더 쉽게</button>
+              <button type="button" class="ask-btn" data-tag="term">용어 뜻</button>
+            </div>
+            <p id="ask-popup-note" class="popup-note" hidden></p>
+          </div>
+
+          <!-- S3-8 질문과 답 패널 (900px 미만은 하단 시트, 기본 접힘) -->
+          <aside id="qa-panel" class="qa-panel is-collapsed" aria-label="질문과 답" hidden>
+            <div class="qa-head">
+              <h2 class="qa-title">질문과 답 <span id="qa-count" class="badge badge-small">0</span></h2>
+              <!-- 좁은 화면 전용 손잡이: 펼치기/접기 -->
+              <button id="qa-handle" type="button" class="qa-handle" aria-expanded="false" aria-controls="qa-content">
+                <span id="qa-handle-text">질문과 답 (0)</span>
+                <span id="qa-handle-arrow" class="qa-handle-arrow">▴ 펼치기</span>
+              </button>
+            </div>
+            <div id="qa-content" class="qa-content">
+              <p id="qa-empty" class="empty qa-empty"></p>
+              <!-- 질문 카드 (최신이 위) -->
+              <ol id="qa-list" class="qa-list" aria-live="polite"></ol>
+
+              <!-- S3-9 고쳐 쓴 문단 기록 -->
+              <h3 class="qa-sub">고쳐 쓴 문단</h3>
+              <ul id="edit-list" class="edit-list"></ul>
+              <p id="edit-empty" class="empty qa-empty">아직 고쳐 쓴 문단이 없어요.</p>
+            </div>
+          </aside>
+        </div>
+
+        <!-- 개발용: 자료 JSON·시도 기록 (1단계 JSON 출력을 접어서 보관) -->
+        <details id="dev-box" class="dev-box">
+          <summary>개발용: 자료 JSON과 시도 기록 보기</summary>
+          <div id="dev-attempts"></div>
+          <div class="prompt-tools">
+            <button id="btn-copy-json" type="button" class="btn btn-small">JSON 복사</button>
+            <span id="copy-json-msg" class="hint" aria-live="polite"></span>
+          </div>
+          <pre id="dev-json"></pre>
+        </details>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- S4 퀴즈 (#/m/{id}/quiz 전체, #/m/{id}/review 복습 = 틀린 문항만) — js/quiz.js (4단계) -->
+    <!-- ================================================================ -->
+    <section id="view-quiz" class="view" hidden>
+      <p id="quiz-loading" class="hint" hidden>퀴즈를 불러오고 있어요…</p>
+      <div id="quiz-error" class="error-box" role="alert" hidden>
+        <p class="error-title" id="quiz-error-text"></p>
+        <div class="actions">
+          <button id="btn-quiz-reload" type="button" class="btn">다시 불러오기</button>
+          <a class="btn" href="#/library">내 자료함으로</a>
+        </div>
+      </div>
+
+      <div id="quiz-wrap" hidden>
+        <!-- S4 머리줄: 자료 제목 + 자료로 돌아가기 -->
+        <header class="quiz-header">
+          <div class="quiz-header-text">
+            <p id="quiz-material-title" class="quiz-material-title"></p>
+            <h1 id="quiz-heading" tabindex="-1">퀴즈</h1>
+          </div>
+          <a id="quiz-back" class="btn btn-ghost" href="#/library"><span aria-hidden="true">← </span>자료로 돌아가기</a>
+        </header>
+
+        <!-- S4-1 진행 표시 (전체 "3 / 5" + 오른쪽 "3문항 남음" + 진행 막대, 복습 "복습: 틀린 2문항") -->
+        <div class="quiz-progress" id="quiz-progress">
+          <div class="quiz-progress-row">
+            <p id="quiz-progress-text" class="quiz-progress-text"></p>
+            <p id="quiz-remain" class="quiz-remain"></p>
+          </div>
+          <div id="quiz-progressbar" class="progressbar" role="progressbar" aria-label="퀴즈 진행" aria-valuemin="0"
+            aria-valuemax="1" aria-valuenow="0">
+            <span id="quiz-progressbar-fill" class="progressbar-fill"></span>
+          </div>
+        </div>
+
+        <!-- S4-2 문항 + S4-3 해설 (js/quiz.js renderQuestion) -->
+        <div id="quiz-stage" class="card quiz-card"></div>
+
+        <!-- S4 결과 화면 (js/quiz.js showResult) -->
+        <div id="quiz-result" class="card quiz-card" hidden></div>
+
+        <!-- 화면 읽기 프로그램용 채점 결과 안내 -->
+        <p id="quiz-live" class="sr-only" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- S5 내 자료함 (#/library) -->
+    <!-- ================================================================ -->
+    <section id="view-library" class="view" hidden>
+      <h1 tabindex="-1">내 자료함 <span id="library-count" class="library-count" hidden></span></h1>
+      <p class="lead">만든 자료는 자동으로 저장돼요. 카드를 누르면 저장된 상태 그대로 다시 열려요.</p>
+
+      <p id="library-loading" class="hint" hidden>목록을 불러오고 있어요…</p>
+      <div id="library-error" class="error-box" role="alert" hidden>
+        <p class="error-title" id="library-error-text"></p>
+        <button id="btn-library-reload" type="button" class="btn">다시 불러오기</button>
+      </div>
+
+      <!-- S5-1 필터: 복습 필요만 보기 (review_count > 0, 브라우저 쪽에서만 거름) -->
+      <div id="library-tools" class="library-tools" hidden>
+        <p id="library-filter-status" class="hint" role="status"></p>
+        <label class="library-filter"><input id="review-only" type="checkbox" autocomplete="off"> 복습 필요만 보기</label>
+      </div>
+
+      <!-- S5-2 자료 카드 목록 -->
+      <ul id="material-list" class="material-list"></ul>
+
+      <div id="library-filter-empty" class="empty-box" hidden>
+        <p>지금 복습이 필요한 자료가 없어요. "복습 필요만 보기"를 끄면 전체 자료가 보여요.</p>
+      </div>
+
+      <div id="library-empty" class="empty-box" hidden>
+        <p>아직 만든 자료가 없어요.</p>
+        <a class="btn btn-primary" href="#/new">자료 만들기</a>
+      </div>
+    </section>
+  </main>
+
+  <!-- 화면 안 모달 (브라우저 alert/confirm 대신) -->
+  <div id="modal" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-body">
+      <h2 id="modal-title"></h2>
+      <p id="modal-body"></p>
+      <ul id="modal-list" class="modal-list" hidden></ul>
+      <p id="modal-note" class="hint" hidden></p>
+      <p id="modal-error" class="field-error" role="alert" hidden></p>
+      <div class="modal-actions">
+        <button id="modal-cancel" type="button" class="btn">취소</button>
+        <button id="modal-confirm" type="button" class="btn btn-primary">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 짧은 알림 (화면 아래) -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+    <span id="toast-text"></span>
+    <button id="toast-action" type="button" class="btn btn-small" hidden></button>
+  </div>
+
+  <script src="js/common.js"></script>
+  <script src="js/profile.js"></script>
+  <script src="js/create.js"></script>
+  <script src="js/reader.js"></script>
+  <script src="js/qa.js"></script>
+  <script src="js/quiz.js"></script>
+  <script src="js/library.js"></script>
+  <script src="app.js"></script>
+</body>
+
+</html>

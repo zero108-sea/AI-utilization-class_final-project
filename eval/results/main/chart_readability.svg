@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="360" viewBox="0 0 560 360" font-family='-apple-system, "Apple SD Gothic Neo", sans-serif'>
+<rect x="0" y="0" width="560" height="360" fill="#ffffff"/>
+<text x="50" y="30" font-size="17" font-weight="600" fill="#222">문장 평균 글자 수 (낮을수록 쉬움)</text>
+<rect class="bar simple" x="86.2" y="163.9" width="50" height="126.1" fill="#9aa3b2"/>
+<text x="111.2" y="158.9" font-size="12" text-anchor="middle" fill="#333">47.8</text>
+<text x="111.2" y="312" font-size="12" text-anchor="middle" fill="#222">입문 단순</text>
+<rect class="bar principled" x="208.8" y="183.4" width="50" height="106.6" fill="#2f5bd3"/>
+<text x="233.8" y="178.4" font-size="12" text-anchor="middle" fill="#333">40.4</text>
+<text x="233.8" y="312" font-size="12" text-anchor="middle" fill="#222">입문 원칙</text>
+<rect class="bar simple" x="331.2" y="98.3" width="50" height="191.7" fill="#9aa3b2"/>
+<text x="356.2" y="93.3" font-size="12" text-anchor="middle" fill="#333">72.6</text>
+<text x="356.2" y="312" font-size="12" text-anchor="middle" fill="#222">심화 단순</text>
+<rect class="bar principled" x="453.8" y="152.0" width="50" height="138.0" fill="#2f5bd3"/>
+<text x="478.8" y="147.0" font-size="12" text-anchor="middle" fill="#333">52.3</text>
+<text x="478.8" y="312" font-size="12" text-anchor="middle" fill="#222">심화 원칙</text>
+<line x1="50" y1="290" x2="540" y2="290" stroke="#888"/>
+</svg>

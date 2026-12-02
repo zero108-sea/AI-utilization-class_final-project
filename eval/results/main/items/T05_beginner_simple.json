@@ -1,0 +1,46 @@
+{
+  "item_id": "T05_beginner_simple",
+  "topic_id": "T05",
+  "topic": "동적 계획법",
+  "scope": "",
+  "level": "beginner",
+  "variant": "simple",
+  "profile_key": "student",
+  "domain": "cs",
+  "status": "failed",
+  "prompt_text": "## [요청]\n동적 계획법에 대해 입문 수준으로 설명해 줘. 마지막에 이해도 퀴즈 5문항을 내 줘.\n\n## [출력 형식]\n반드시 아래 JSON 객체 하나만 출력하라. JSON 앞뒤에 설명 문장이나 ``` 코드블록을 붙이지 마라.\n{\"title\": \"...\",\n \"sections\": [{\"id\": \"s1\", \"heading\": \"...\", \"paragraphs\": [{\"id\": \"s1p1\", \"text\": \"...\"}]}],\n \"quiz\": [{\"q\": \"...\", \"choices\": [\"...\"], \"answer\": 0, \"explanation\": \"...\", \"source_paragraph\": \"s1p1\"}]}\n규칙:\n- sections[].id는 \"s1\", \"s2\"… 순서대로, paragraphs[].id는 \"s{섹션번호}p{문단번호}\" (예: s2p3).\n- 객관식은 choices에 보기를 넣고 answer는 0부터 시작하는 정답 번호. 단답은 choices를 빈 배열 [], answer는 정답 문자열.\n- quiz[].source_paragraph는 정답 근거가 있는 문단 id.\n- 모든 문자열은 한국어로 쓴다.",
+  "prompt_sha256": "4eecad1250c65bf971c8c0d3c088f6a780ce3fec304039dce91bb678229807cc",
+  "papers": null,
+  "llm": {
+    "provider": null,
+    "model": null,
+    "retries": 0,
+    "fallback": false,
+    "fallback_reason": "gemini_timeout",
+    "secondary_failure_reason": null,
+    "elapsed_ms": 180113,
+    "attempts": [
+      {
+        "provider": "gemini",
+        "model": "gemini-3.5-flash",
+        "status_code": null,
+        "outcome": "timeout",
+        "message": "ReadTimeout: The read operation timed out",
+        "wait_before_sec": 0.0
+      }
+    ],
+    "demo_cached": false
+  },
+  "material": null,
+  "citations": null,
+  "error": {
+    "code": "LLM_UNAVAILABLE",
+    "message": "LLM 호출 실패(원인 timeout): gemini_timeout",
+    "fallback_reason": "gemini_timeout"
+  },
+  "raw_output": null,
+  "runs": 1,
+  "gemini_timeout_sec": 180.0,
+  "started_at": "2026-12-02T17:27:00",
+  "finished_at": "2026-12-02T17:30:00"
+}

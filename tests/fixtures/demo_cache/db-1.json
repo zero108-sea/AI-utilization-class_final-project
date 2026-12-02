@@ -1,0 +1,171 @@
+{
+  "version": 1,
+  "key": {
+    "topic": "트랜스포머 어텐션",
+    "scope": "",
+    "length": "normal",
+    "level": "beginner",
+    "include_papers": true
+  },
+  "created_at": "2026-12-01T10:12:30",
+  "source": {
+    "type": "db",
+    "ref": "1"
+  },
+  "profile": {
+    "role": "student",
+    "major": "데모학과 1학년",
+    "level": "beginner",
+    "goal": "exam",
+    "preferred_format": "diagram",
+    "daily_minutes": 30
+  },
+  "prompt_text": "## [1. 원칙 블록]\n아래 규칙을 지켜 교재를 써라.\nP1. 본문 전에 학습자의 배경(데모학과 1학년)에서 익숙한 개념 하나와 연결하는 도입 문단을 쓰고, 전체 구조를 Mermaid 마인드맵으로 먼저 제시하라\nP2. 입문: 용어마다 정의, 풀이 예제 2개 이상, 단계별 설명. 심화: 정의 생략, 예제 대신 응용 문제·반례·한계 중심\nP3. 섹션은 3~6개, 섹션당 300자~600자, 각 섹션 끝에 한 줄 요약. 핵심 용어 5~8개를 본문 전에 정의하라. 본문과 무관한 역사·일화는 넣지 마라\nP4. 도식은 설명하는 문단 바로 뒤에 넣고, 노드 라벨은 본문 용어와 똑같이 써라\nP5. '~해요'체로, 독자에게 말을 걸듯 써라\nP6. 각 섹션 끝에 답을 바로 보여주지 않는 회상 질문 1개, 마지막에 객관식+단답 퀴즈 5문항(정답 문단 id 포함)\nP7. 학습자가 고른 문장에 대해 '왜 그런가'를 2~3문장으로, 학습자 수준에 맞춰 설명하라. 원문 사실은 바꾸지 마라\nP8. 오답 해설은 학습자가 고른 보기의 오해를 짚고, 다시 읽을 문단을 지정하라. 칭찬만 하지 마라\n신뢰성 규칙: 요청 블록에 있는 논문 초록에 있는 내용에만 [n] 인용할 것. 초록에 없는 내용에는 번호를 붙이지 말고, 없는 번호를 만들지 마라.\n\n## [2. 학습자 블록]\n신분: 학생\n전공·직무: 데모학과 1학년\n수준: 입문\n목적: 시험\n선호 형식: 도식 많이\n하루 학습 시간: 30분\n최근 약점(최근 순, 최대 5개):\n- 없음\n수준 규칙: 원칙 P2의 입문 규칙을 따른다\n약점 활용: 위 약점 중 이번 주제와 관련된 개념이 있으면 더 자세히 풀어 설명하고 퀴즈에 포함하라. 관련 없으면 무시하라.\n선호 형식 반영: 섹션마다 도식을 넣어라\n신분별 강조: 학생은 시험이 목표이므로 원칙 P6(인출 연습)을 더 강조하라. 회상 질문은 시험에 나올 핵심 개념을 스스로 설명하게 묻고, 퀴즈 오답 보기는 학생이 자주 하는 오해로 만들어라.\n분량 규칙: 섹션당 원칙 P3 범위(300~600자) 안에서 써라.\n\n## [3. 요청 블록]\n주제: 트랜스포머 어텐션\n세부 범위: 지정 없음\n분량: 보통: 섹션 4~5개\n관련 논문 초록 (5편, 번호는 [1]~[5]):\n[1] Paper Title 1 (2021)\n초록: Abstract number 1 about attention.\n[2] Paper Title 2 (2022)\n초록: Abstract number 2 about attention.\n[3] Paper Title 3 (2023)\n초록: Abstract number 3 about attention.\n[4] Paper Title 4 (2024)\n초록: Abstract number 4 about attention.\n[5] Paper Title 5 (2025)\n초록: Abstract number 5 about attention.\n인용 방법: 위 초록에 있는 내용을 본문에 쓸 때만 그 문장 끝에 [번호]를 붙여라(예: \"…처리해요 [1].\"). 한 문장에 여러 논문이면 [1][3]처럼 따로 써라. 초록 문장을 그대로 번역해 붙이지 말고 학습자 수준에 맞게 풀어 써라. 논문 제목·링크는 본문에 쓰지 말고 references는 빈 배열 []로 둬라(참고문헌은 서버가 채운다).\n\n## [4. 출력 형식 블록]\n반드시 아래 JSON 스키마를 따르는 JSON 객체 하나만 출력하라. JSON 앞뒤에 설명 문장이나 ``` 코드블록을 붙이지 마라.\n{\"title\": \"...\", \"intro\": {\"analogy\": \"...\", \"mindmap_mermaid\": \"...\"},\n \"terms\": [{\"term\": \"...\", \"definition\": \"...\"}],\n \"sections\": [{\"id\": \"s1\", \"heading\": \"...\",\n   \"paragraphs\": [{\"id\": \"s1p1\", \"text\": \"... [1]\"}],\n   \"diagram_mermaid\": \"...\", \"diagram_after\": \"s1p1\", \"recall_question\": \"...\", \"recall_answer\": \"...\", \"summary\": \"...\"}],\n \"quiz\": [{\"q\": \"...\", \"choices\": [\"...\"], \"answer\": 0, \"explanation\": \"...\", \"source_paragraph\": \"s1p1\"}],\n \"references\": [{\"n\": 1, \"title\": \"...\", \"url\": \"...\"}]}\n규칙:\n- sections[].id는 \"s1\", \"s2\"… 순서대로, paragraphs[].id는 \"s{섹션번호}p{문단번호}\" (예: s2p3).\n- intro.mindmap_mermaid, sections[].diagram_mermaid에는 Mermaid 코드만 넣는다(```mermaid 표시 없이). 도식이 필요 없는 섹션은 빈 문자열 \"\".\n- Mermaid 노드 라벨에 괄호·따옴표·콜론을 쓰면 문법 오류가 나기 쉬우니 대괄호 라벨 A[라벨] 안에서는 피한다.\n- quiz는 5문항: 객관식 4문항(choices 4개, answer는 0부터 시작하는 정답 번호) + 단답 1문항(choices는 빈 배열 [], answer는 정답 문자열).\n- quiz[].source_paragraph는 정답 근거가 있는 문단 id.\n- 모든 문자열은 한국어로 쓴다.\n- sections[].diagram_after에는 그 도식이 설명하는 문단의 id를 넣는다(예: \"s1p2\"). 도식이 없으면 빈 문자열 \"\".\n- quiz[].explanation에는 문단 id(s1p1 같은 기호)를 쓰지 마라. 다시 읽을 곳은 섹션 제목으로 말하고(예: \"'Q·K·V 계산' 부분을 다시 읽어 보세요\"), 정확한 문단은 source_paragraph에만 적는다.\n- 본문·용어 정의·요약·회상 질문·퀴즈 문제와 해설을 모두 '~해요'체로 쓴다. '~합니다', '~이다'로 끝내지 않는다.\n- sections[].recall_answer에는 recall_question의 모범 답을 1~2문장으로 쓴다. 화면은 학습자가 [답 보기]를 눌러야 보여 준다.\n- quiz[].explanation은 정답의 근거와 함께, 오답 보기들이 어떤 오해에서 나오는지 짧게 짚는다(원칙 P8). 칭찬 문장은 쓰지 않는다.\n- references는 항상 빈 배열 []로 둔다. 참고문헌 목록은 서버가 요청 블록의 논문으로 채운다.",
+  "prompt_blocks": [
+    {
+      "key": "principles",
+      "title": "1. 원칙 블록",
+      "text": "아래 규칙을 지켜 교재를 써라.\nP1. 본문 전에 학습자의 배경(데모학과 1학년)에서 익숙한 개념 하나와 연결하는 도입 문단을 쓰고, 전체 구조를 Mermaid 마인드맵으로 먼저 제시하라\nP2. 입문: 용어마다 정의, 풀이 예제 2개 이상, 단계별 설명. 심화: 정의 생략, 예제 대신 응용 문제·반례·한계 중심\nP3. 섹션은 3~6개, 섹션당 300자~600자, 각 섹션 끝에 한 줄 요약. 핵심 용어 5~8개를 본문 전에 정의하라. 본문과 무관한 역사·일화는 넣지 마라\nP4. 도식은 설명하는 문단 바로 뒤에 넣고, 노드 라벨은 본문 용어와 똑같이 써라\nP5. '~해요'체로, 독자에게 말을 걸듯 써라\nP6. 각 섹션 끝에 답을 바로 보여주지 않는 회상 질문 1개, 마지막에 객관식+단답 퀴즈 5문항(정답 문단 id 포함)\nP7. 학습자가 고른 문장에 대해 '왜 그런가'를 2~3문장으로, 학습자 수준에 맞춰 설명하라. 원문 사실은 바꾸지 마라\nP8. 오답 해설은 학습자가 고른 보기의 오해를 짚고, 다시 읽을 문단을 지정하라. 칭찬만 하지 마라\n신뢰성 규칙: 요청 블록에 있는 논문 초록에 있는 내용에만 [n] 인용할 것. 초록에 없는 내용에는 번호를 붙이지 말고, 없는 번호를 만들지 마라."
+    },
+    {
+      "key": "learner",
+      "title": "2. 학습자 블록",
+      "text": "신분: 학생\n전공·직무: 데모학과 1학년\n수준: 입문\n목적: 시험\n선호 형식: 도식 많이\n하루 학습 시간: 30분\n최근 약점(최근 순, 최대 5개):\n- 없음\n수준 규칙: 원칙 P2의 입문 규칙을 따른다\n약점 활용: 위 약점 중 이번 주제와 관련된 개념이 있으면 더 자세히 풀어 설명하고 퀴즈에 포함하라. 관련 없으면 무시하라.\n선호 형식 반영: 섹션마다 도식을 넣어라\n신분별 강조: 학생은 시험이 목표이므로 원칙 P6(인출 연습)을 더 강조하라. 회상 질문은 시험에 나올 핵심 개념을 스스로 설명하게 묻고, 퀴즈 오답 보기는 학생이 자주 하는 오해로 만들어라.\n분량 규칙: 섹션당 원칙 P3 범위(300~600자) 안에서 써라."
+    },
+    {
+      "key": "request",
+      "title": "3. 요청 블록",
+      "text": "주제: 트랜스포머 어텐션\n세부 범위: 지정 없음\n분량: 보통: 섹션 4~5개\n관련 논문 초록 (5편, 번호는 [1]~[5]):\n[1] Paper Title 1 (2021)\n초록: Abstract number 1 about attention.\n[2] Paper Title 2 (2022)\n초록: Abstract number 2 about attention.\n[3] Paper Title 3 (2023)\n초록: Abstract number 3 about attention.\n[4] Paper Title 4 (2024)\n초록: Abstract number 4 about attention.\n[5] Paper Title 5 (2025)\n초록: Abstract number 5 about attention.\n인용 방법: 위 초록에 있는 내용을 본문에 쓸 때만 그 문장 끝에 [번호]를 붙여라(예: \"…처리해요 [1].\"). 한 문장에 여러 논문이면 [1][3]처럼 따로 써라. 초록 문장을 그대로 번역해 붙이지 말고 학습자 수준에 맞게 풀어 써라. 논문 제목·링크는 본문에 쓰지 말고 references는 빈 배열 []로 둬라(참고문헌은 서버가 채운다)."
+    },
+    {
+      "key": "output",
+      "title": "4. 출력 형식 블록",
+      "text": "반드시 아래 JSON 스키마를 따르는 JSON 객체 하나만 출력하라. JSON 앞뒤에 설명 문장이나 ``` 코드블록을 붙이지 마라.\n{\"title\": \"...\", \"intro\": {\"analogy\": \"...\", \"mindmap_mermaid\": \"...\"},\n \"terms\": [{\"term\": \"...\", \"definition\": \"...\"}],\n \"sections\": [{\"id\": \"s1\", \"heading\": \"...\",\n   \"paragraphs\": [{\"id\": \"s1p1\", \"text\": \"... [1]\"}],\n   \"diagram_mermaid\": \"...\", \"diagram_after\": \"s1p1\", \"recall_question\": \"...\", \"recall_answer\": \"...\", \"summary\": \"...\"}],\n \"quiz\": [{\"q\": \"...\", \"choices\": [\"...\"], \"answer\": 0, \"explanation\": \"...\", \"source_paragraph\": \"s1p1\"}],\n \"references\": [{\"n\": 1, \"title\": \"...\", \"url\": \"...\"}]}\n규칙:\n- sections[].id는 \"s1\", \"s2\"… 순서대로, paragraphs[].id는 \"s{섹션번호}p{문단번호}\" (예: s2p3).\n- intro.mindmap_mermaid, sections[].diagram_mermaid에는 Mermaid 코드만 넣는다(```mermaid 표시 없이). 도식이 필요 없는 섹션은 빈 문자열 \"\".\n- Mermaid 노드 라벨에 괄호·따옴표·콜론을 쓰면 문법 오류가 나기 쉬우니 대괄호 라벨 A[라벨] 안에서는 피한다.\n- quiz는 5문항: 객관식 4문항(choices 4개, answer는 0부터 시작하는 정답 번호) + 단답 1문항(choices는 빈 배열 [], answer는 정답 문자열).\n- quiz[].source_paragraph는 정답 근거가 있는 문단 id.\n- 모든 문자열은 한국어로 쓴다.\n- sections[].diagram_after에는 그 도식이 설명하는 문단의 id를 넣는다(예: \"s1p2\"). 도식이 없으면 빈 문자열 \"\".\n- quiz[].explanation에는 문단 id(s1p1 같은 기호)를 쓰지 마라. 다시 읽을 곳은 섹션 제목으로 말하고(예: \"'Q·K·V 계산' 부분을 다시 읽어 보세요\"), 정확한 문단은 source_paragraph에만 적는다.\n- 본문·용어 정의·요약·회상 질문·퀴즈 문제와 해설을 모두 '~해요'체로 쓴다. '~합니다', '~이다'로 끝내지 않는다.\n- sections[].recall_answer에는 recall_question의 모범 답을 1~2문장으로 쓴다. 화면은 학습자가 [답 보기]를 눌러야 보여 준다.\n- quiz[].explanation은 정답의 근거와 함께, 오답 보기들이 어떤 오해에서 나오는지 짧게 짚는다(원칙 P8). 칭찬 문장은 쓰지 않는다.\n- references는 항상 빈 배열 []로 둔다. 참고문헌 목록은 서버가 요청 블록의 논문으로 채운다."
+    }
+  ],
+  "papers": {
+    "status": "ok",
+    "query": "",
+    "query_source": null,
+    "papers": [],
+    "count": 5,
+    "reason": null,
+    "message": "데모 캐시: 논문 5편(저장된 참고문헌)",
+    "cached": false,
+    "elapsed_ms": 0,
+    "cited": [],
+    "removed_citations": 0
+  },
+  "material": {
+    "title": "데모: 트랜스포머 어텐션",
+    "intro": {
+      "analogy": "DB에서 질의로 키를 찾아 값을 꺼내는 것과 비슷해요.",
+      "mindmap_mermaid": "mindmap\n  root((트랜스포머))\n    셀프 어텐션\n    멀티헤드"
+    },
+    "terms": [
+      {
+        "term": "토큰",
+        "definition": "문장을 잘게 나눈 단위예요."
+      },
+      {
+        "term": "어텐션",
+        "definition": "어떤 단어에 집중할지 정하는 계산이에요."
+      }
+    ],
+    "sections": [
+      {
+        "id": "s1",
+        "heading": "왜 어텐션인가",
+        "paragraphs": [
+          {
+            "id": "s1p1",
+            "text": "RNN은 단어를 순서대로 처리해서 먼 단어를 잊기 쉬워요. [1]"
+          },
+          {
+            "id": "s1p2",
+            "text": "어텐션은 모든 단어를 한 번에 비교해요."
+          }
+        ],
+        "diagram_mermaid": "flowchart LR\n  A[RNN] --> B[어텐션]",
+        "diagram_after": "",
+        "recall_question": "RNN이 긴 문장에서 약한 이유는 무엇일까요?",
+        "recall_answer": "",
+        "summary": "어텐션은 거리와 상관없이 모든 단어를 직접 비교해요."
+      },
+      {
+        "id": "s2",
+        "heading": "Q·K·V",
+        "paragraphs": [
+          {
+            "id": "s2p1",
+            "text": "Query와 Key의 내적으로 점수를 구해요."
+          }
+        ],
+        "diagram_mermaid": "",
+        "diagram_after": "",
+        "recall_question": "점수는 어떤 두 벡터로 계산할까요?",
+        "recall_answer": "",
+        "summary": "Q와 K로 점수, V로 결과를 만들어요."
+      }
+    ],
+    "quiz": [
+      {
+        "q": "어텐션 점수를 계산할 때 쓰는 두 벡터는?",
+        "choices": [
+          "Query와 Value",
+          "Key와 Value",
+          "Query와 Key",
+          "Value와 위치 인코딩"
+        ],
+        "answer": 2,
+        "explanation": "Q와 K의 내적이에요.",
+        "source_paragraph": "s2p1"
+      },
+      {
+        "q": "헤드를 여러 개 두는 이유를 한 단어로?",
+        "choices": [],
+        "answer": "다양한 관계",
+        "explanation": "여러 관계를 동시에 봐요.",
+        "source_paragraph": "s1p2"
+      }
+    ],
+    "references": [
+      {
+        "n": 1,
+        "title": "Paper Title 1",
+        "url": "https://doi.org/10.1234/fake.1"
+      },
+      {
+        "n": 2,
+        "title": "Paper Title 2",
+        "url": "https://doi.org/10.1234/fake.2"
+      },
+      {
+        "n": 3,
+        "title": "Paper Title 3",
+        "url": "https://doi.org/10.1234/fake.3"
+      },
+      {
+        "n": 4,
+        "title": "Paper Title 4",
+        "url": "https://doi.org/10.1234/fake.4"
+      },
+      {
+        "n": 5,
+        "title": "Paper Title 5",
+        "url": "https://doi.org/10.1234/fake.5"
+      }
+    ]
+  },
+  "llm": {
+    "provider": "gemini",
+    "model": "gemini-cache-model",
+    "retries": 0,
+    "fallback": false,
+    "fallback_reason": null,
+    "secondary_failure_reason": null,
+    "elapsed_ms": 21480,
+    "attempts": [],
+    "demo_cached": false
+  }
+}

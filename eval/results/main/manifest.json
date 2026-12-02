@@ -1,0 +1,127 @@
+{
+  "run_id": "main",
+  "created_at": "2026-12-02T15:42:07",
+  "gemini_model": "gemini-3.5-flash",
+  "gemini_thinking_level": "low",
+  "groq_model": "openai/gpt-oss-120b",
+  "temperature": 0.7,
+  "material_version": 2,
+  "principled_template_sha256": "552e482fd547f6c8eb844c174362c6f06a158beffe6acc895eea28d627f3bd33",
+  "simple_template_sha256": "d9ce2d68d6024f2bb5585d38a1ff63f5b1866de87cf1ed98015ad988e064599d",
+  "profiles": {
+    "student": {
+      "role": "student",
+      "major": "컴퓨터공학과 2학년",
+      "level": "beginner",
+      "goal": "exam",
+      "preferred_format": "diagram",
+      "daily_minutes": 30
+    },
+    "worker": {
+      "role": "worker",
+      "major": "웹 서비스 기획자 5년차",
+      "level": "beginner",
+      "goal": "work",
+      "preferred_format": "diagram",
+      "daily_minutes": 20
+    }
+  },
+  "topics": [
+    {
+      "id": "T01",
+      "name": "트랜스포머 어텐션",
+      "topic": "트랜스포머 어텐션",
+      "scope": "",
+      "profile_key": "student",
+      "domain": "cs",
+      "subdomain": "컴퓨터공학"
+    },
+    {
+      "id": "T02",
+      "name": "TCP 3-way handshake",
+      "topic": "TCP 연결 수립",
+      "scope": "3-way handshake",
+      "profile_key": "worker",
+      "domain": "cs",
+      "subdomain": "컴퓨터공학"
+    },
+    {
+      "id": "T03",
+      "name": "해시 테이블",
+      "topic": "해시 테이블",
+      "scope": "",
+      "profile_key": "student",
+      "domain": "cs",
+      "subdomain": "컴퓨터공학"
+    },
+    {
+      "id": "T04",
+      "name": "프로세스와 스레드",
+      "topic": "프로세스와 스레드",
+      "scope": "",
+      "profile_key": "worker",
+      "domain": "cs",
+      "subdomain": "컴퓨터공학"
+    },
+    {
+      "id": "T05",
+      "name": "동적 계획법",
+      "topic": "동적 계획법",
+      "scope": "",
+      "profile_key": "student",
+      "domain": "cs",
+      "subdomain": "컴퓨터공학"
+    },
+    {
+      "id": "T06",
+      "name": "경사 하강법",
+      "topic": "경사 하강법",
+      "scope": "",
+      "profile_key": "worker",
+      "domain": "cs",
+      "subdomain": "컴퓨터공학"
+    },
+    {
+      "id": "T07",
+      "name": "칸트의 정언명령",
+      "topic": "칸트의 정언명령",
+      "scope": "",
+      "profile_key": "student",
+      "domain": "liberal",
+      "subdomain": "철학"
+    },
+    {
+      "id": "T08",
+      "name": "플라톤의 동굴의 비유",
+      "topic": "플라톤의 동굴의 비유",
+      "scope": "",
+      "profile_key": "worker",
+      "domain": "liberal",
+      "subdomain": "철학"
+    },
+    {
+      "id": "T09",
+      "name": "인지 부조화",
+      "topic": "인지 부조화",
+      "scope": "",
+      "profile_key": "student",
+      "domain": "liberal",
+      "subdomain": "심리학"
+    },
+    {
+      "id": "T10",
+      "name": "작업 기억",
+      "topic": "작업 기억",
+      "scope": "",
+      "profile_key": "worker",
+      "domain": "liberal",
+      "subdomain": "심리학"
+    }
+  ],
+  "options": {
+    "papers": false,
+    "allow_fallback": false,
+    "sleep_sec": 15,
+    "length": "normal"
+  }
+}

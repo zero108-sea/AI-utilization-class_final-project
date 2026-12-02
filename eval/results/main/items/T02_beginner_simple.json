@@ -1,0 +1,139 @@
+{
+  "item_id": "T02_beginner_simple",
+  "topic_id": "T02",
+  "topic": "TCP 연결 수립",
+  "scope": "3-way handshake",
+  "level": "beginner",
+  "variant": "simple",
+  "profile_key": "worker",
+  "domain": "cs",
+  "status": "ok",
+  "prompt_text": "## [요청]\nTCP 연결 수립 (3-way handshake)에 대해 입문 수준으로 설명해 줘. 마지막에 이해도 퀴즈 5문항을 내 줘.\n\n## [출력 형식]\n반드시 아래 JSON 객체 하나만 출력하라. JSON 앞뒤에 설명 문장이나 ``` 코드블록을 붙이지 마라.\n{\"title\": \"...\",\n \"sections\": [{\"id\": \"s1\", \"heading\": \"...\", \"paragraphs\": [{\"id\": \"s1p1\", \"text\": \"...\"}]}],\n \"quiz\": [{\"q\": \"...\", \"choices\": [\"...\"], \"answer\": 0, \"explanation\": \"...\", \"source_paragraph\": \"s1p1\"}]}\n규칙:\n- sections[].id는 \"s1\", \"s2\"… 순서대로, paragraphs[].id는 \"s{섹션번호}p{문단번호}\" (예: s2p3).\n- 객관식은 choices에 보기를 넣고 answer는 0부터 시작하는 정답 번호. 단답은 choices를 빈 배열 [], answer는 정답 문자열.\n- quiz[].source_paragraph는 정답 근거가 있는 문단 id.\n- 모든 문자열은 한국어로 쓴다.",
+  "prompt_sha256": "33e6f854df26da28fdcba155094cfdc74305f3b544213b2800111ee1e8455921",
+  "papers": null,
+  "llm": {
+    "provider": "gemini",
+    "model": "gemini-3.5-flash",
+    "retries": 0,
+    "fallback": false,
+    "fallback_reason": null,
+    "secondary_failure_reason": null,
+    "elapsed_ms": 27282,
+    "attempts": [
+      {
+        "provider": "gemini",
+        "model": "gemini-3.5-flash",
+        "status_code": 200,
+        "outcome": "ok",
+        "message": "",
+        "wait_before_sec": 0.0
+      }
+    ],
+    "demo_cached": false
+  },
+  "material": {
+    "title": "TCP 연결 수립 (3-way Handshake) 이해하기",
+    "sections": [
+      {
+        "id": "s1",
+        "heading": "1. 3-way Handshake란 무엇인가요?",
+        "paragraphs": [
+          {
+            "id": "s1p1",
+            "text": "TCP 3-way Handshake는 컴퓨터와 서버가 데이터를 서로 안전하고 정확하게 주고받기 위해, 본격적인 통신에 앞서 서로 준비가 되었는지 확인하는 3단계 연결 설정 과정입니다. 전화통화를 시작하기 전에 '여보세요?', '네, 말씀하세요!', '네, 데이터 보낼게요!'라고 대화를 나누는 것과 비슷합니다."
+          }
+        ]
+      },
+      {
+        "id": "s2",
+        "heading": "2. 3-way Handshake의 3단계 과정",
+        "paragraphs": [
+          {
+            "id": "s2p1",
+            "text": "첫 번째 단계는 SYN(동기화) 단계입니다. 클라이언트(사용자 컴퓨터)가 서버에 연결을 요청하며 임의의 시퀀스 번호(Seq)를 담은 SYN 패킷을 보냅니다. 이 패킷은 '서버님, 저랑 연결할 준비 되셨나요?'라는 의미를 가집니다."
+          },
+          {
+            "id": "s2p2",
+            "text": "두 번째 단계는 SYN-ACK(동기화 승인) 단계입니다. 클라이언트의 요청을 받은 서버는 요청을 잘 받았다는 응답(ACK)과 함께, 자신도 클라이언트와 연결할 준비가 되었다는 요청(SYN)을 담은 SYN-ACK 패킷을 클라이언트에 보냅니다."
+          },
+          {
+            "id": "s2p3",
+            "text": "세 번째 단계는 ACK(승인) 단계입니다. 클라이언트는 서버의 SYN-ACK 패킷을 받고, 이에 대한 확인 응답으로 ACK 패킷을 서버에 전송합니다. 이 패킷이 서버에 도착하면 양방향 연결이 완료되어 본격적인 데이터 송수신이 시작됩니다."
+          }
+        ]
+      },
+      {
+        "id": "s3",
+        "heading": "3. 3-way Handshake가 필요한 이유",
+        "paragraphs": [
+          {
+            "id": "s3p1",
+            "text": "3-way Handshake를 수행하는 가장 큰 이유는 통신의 신뢰성을 보장하기 위해서입니다. 이 과정을 통해 클라이언트와 서버 양쪽 모두가 데이터를 보내고 받을 수 있는 상태인지 사전에 확인하며, 패킷의 순서를 맞추기 위한 초기 시퀀스 번호를 서로 동기화합니다."
+          }
+        ]
+      }
+    ],
+    "quiz": [
+      {
+        "q": "TCP 연결 수립 과정인 3-way Handshake는 총 몇 단계로 이루어져 있나요?",
+        "choices": [
+          "2단계",
+          "3단계",
+          "4단계",
+          "5단계"
+        ],
+        "answer": 1,
+        "explanation": "3-way Handshake는 SYN, SYN-ACK, ACK의 3단계로 진행됩니다.",
+        "source_paragraph": "s1p1"
+      },
+      {
+        "q": "클라이언트가 서버에 처음 연결 요청을 보낼 때 사용하는 패킷의 이름은 무엇인가요?",
+        "choices": [
+          "FIN",
+          "ACK",
+          "SYN",
+          "RST"
+        ],
+        "answer": 2,
+        "explanation": "클라이언트는 서버에 연결을 요청하기 위해 먼저 SYN 패킷을 보냅니다.",
+        "source_paragraph": "s2p1"
+      },
+      {
+        "q": "서버가 클라이언트의 SYN 패킷을 받고 답변으로 보내는 패킷은 SYN-ACK 패킷이다.",
+        "choices": [
+          "O",
+          "X"
+        ],
+        "answer": 0,
+        "explanation": "서버는 클라이언트의 요청 확인(ACK)과 자신의 연결 요청(SYN)을 합친 SYN-ACK 패킷을 보냅니다.",
+        "source_paragraph": "s2p2"
+      },
+      {
+        "q": "3-way Handshake의 마지막 3번째 단계에서 클라이언트가 서버로 보내는 응답 패킷의 이름은 무엇인가요?",
+        "choices": [],
+        "answer": "ACK",
+        "explanation": "클라이언트는 서버의 SYN-ACK를 확인했다는 의미로 마지막에 ACK 패킷을 보냅니다.",
+        "source_paragraph": "s2p3"
+      },
+      {
+        "q": "TCP 3-way Handshake를 수행하는 주된 목적은 무엇인가요?",
+        "choices": [
+          "데이터 암호화",
+          "통신의 신뢰성 보장 및 데이터 순서 동기화",
+          "서버의 IP 주소 변경",
+          "웹페이지 전송 속도 향상"
+        ],
+        "answer": 1,
+        "explanation": "3-way Handshake는 양쪽 장치의 통신 가능 상태를 확인하고 시퀀스 번호를 동기화하여 통신의 신뢰성을 보장합니다.",
+        "source_paragraph": "s3p1"
+      }
+    ]
+  },
+  "citations": null,
+  "error": null,
+  "raw_output": null,
+  "runs": 1,
+  "gemini_timeout_sec": 180.0,
+  "started_at": "2026-12-02T17:08:59",
+  "finished_at": "2026-12-02T17:09:27"
+}

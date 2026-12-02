@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- EduFit 아이콘(직접 그림): 펼친 책 = 교재, 오른쪽 위 반짝임 = AI가 나에게 맞춰 만든다는 뜻 -->
+  <rect width="32" height="32" rx="7" fill="#2f5bd3"/>
+  <path d="M16 14.5C13 12.5 9.5 12 5 12.5v13c4.5-.5 8 0 11 2z" fill="#ffffff"/>
+  <path d="M16 14.5c3-2 6.5-2.5 11-2v13c-4.5-.5-8 0-11 2z" fill="#dbe5ff"/>
+  <path d="M16 14.5v13" stroke="#2f5bd3" stroke-width="1.8"/>
+  <path d="M22.5 2.5C23 5.5 24 6.5 27 7c-3 .5-4 1.5-4.5 4.5C22 8.5 21 7.5 18 7c3-.5 4-1.5 4.5-4.5z" fill="#ffd966" stroke="#ffd966" stroke-width="0.8" stroke-linejoin="round"/>
+</svg>

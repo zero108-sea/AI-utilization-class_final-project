@@ -1,0 +1,39 @@
+{
+  "title": "트랜스포머: 셀프 어텐션 이해하기",
+  "intro": {
+    "analogy": "DB에서 질의로 키를 찾아 값을 꺼내는 것과 비슷해요.",
+    "mindmap_mermaid": "mindmap\n  root((트랜스포머))\n    셀프 어텐션\n    멀티헤드"
+  },
+  "terms": [
+    {"term": "토큰", "definition": "문장을 잘게 나눈 단위예요."},
+    {"term": "어텐션", "definition": "어떤 단어에 집중할지 정하는 계산이에요."}
+  ],
+  "sections": [
+    {
+      "id": "s1",
+      "heading": "왜 어텐션인가",
+      "paragraphs": [
+        {"id": "s1p1", "text": "RNN은 단어를 순서대로 처리해서 먼 단어를 잊기 쉬워요."},
+        {"id": "s1p2", "text": "어텐션은 모든 단어를 한 번에 비교해요."}
+      ],
+      "diagram_mermaid": "flowchart LR\n  A[RNN] --> B[어텐션]",
+      "recall_question": "RNN이 긴 문장에서 약한 이유는 무엇일까요?",
+      "summary": "어텐션은 거리와 상관없이 모든 단어를 직접 비교해요."
+    },
+    {
+      "id": "s2",
+      "heading": "Q·K·V",
+      "paragraphs": [
+        {"id": "s2p1", "text": "Query와 Key의 내적으로 점수를 구해요."}
+      ],
+      "diagram_mermaid": "",
+      "recall_question": "점수는 어떤 두 벡터로 계산할까요?",
+      "summary": "Q와 K로 점수, V로 결과를 만들어요."
+    }
+  ],
+  "quiz": [
+    {"q": "어텐션 점수를 계산할 때 쓰는 두 벡터는?", "choices": ["Query와 Value", "Key와 Value", "Query와 Key", "Value와 위치 인코딩"], "answer": 2, "explanation": "Q와 K의 내적이에요.", "source_paragraph": "s2p1"},
+    {"q": "헤드를 여러 개 두는 이유를 한 단어로?", "choices": [], "answer": "다양한 관계", "explanation": "여러 관계를 동시에 봐요.", "source_paragraph": "s1p2"}
+  ],
+  "references": []
+}
