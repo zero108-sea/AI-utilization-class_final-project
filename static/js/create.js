@@ -629,6 +629,7 @@
   // ① 논문 찾기 ② 본문 생성 ③ 저장 (starting 은 논문을 켰으면 0, 껐으면 1)
   const STEP_OF_STAGE = {
     searching_papers: 0, demo_cache: 1, calling: 1, waiting_retry: 1, fallback: 1,
+    checking_quiz: 1, // 본문을 받은 뒤 퀴즈 정답 검산. 단계 칸은 ② 그대로, 문구는 서버 message
     saving: 2, done: 3, failed: -1,
   };
 

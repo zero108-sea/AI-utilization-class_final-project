@@ -1,7 +1,8 @@
 """FastAPI 서버 (2단계: 프로필 + 자료 생성·저장 + 내 자료함 + 진행 상태,
 3단계: 드래그 질문 /ask, 쉽게 고쳐 쓰기 /rewrite, 되돌리기 /revert,
 4단계: 관련 논문(OpenAlex) 검색·인용 마무리, 퀴즈 결과 /quiz-result, 약점 개념 단위 묶기,
-5단계: 데모 모드 GET /api/demo, 캐시가 맞으면 미리보기·생성이 LLM·OpenAlex 없이 캐시 자료를 씀).
+5단계: 데모 모드 GET /api/demo, 캐시가 맞으면 미리보기·생성이 LLM·OpenAlex 없이 캐시 자료를 씀,
+      생성 뒤 저장 전에 퀴즈 정답 검산 _check_quiz()).
 
 실행: uvicorn app.main:app --reload  →  http://127.0.0.1:8000/
 주의: --workers 옵션을 쓰지 않는다(진행 상태가 프로세스 메모리에 있어 폴링이 다른 프로세스로 가면 404).
@@ -19,7 +20,7 @@ from typing import Callable, TypeVar
 from fastapi import Depends, FastAPI, HTTPException, Response
 from fastapi.staticfiles import StaticFiles
 
-from app import concepts, demo, export, llm, papers, prompts, quiz
+from app import concepts, demo, export, llm, papers, prompts, quiz, quiz_check
 from app.config import DEMO_CACHE_DIR, DEMO_STAGE_DELAY_SEC, STATIC_DIR, get_settings, settings_for
 from app.db import AttemptModeMismatch, AttemptNotFound, Database, MaterialLoadError
 from app.demo import DemoCache
@@ -37,6 +38,7 @@ from app.schemas import (
     JobStatus,
     LearnerProfile,
     LLMMeta,
+    Material,
     MaterialDetail,
     MaterialList,
     MaterialRename,
@@ -45,6 +47,7 @@ from app.schemas import (
     PaperSearchInfo,
     ProfileResponse,
     PromptPreviewResponse,
+    QuizCheckInfo,
     QuizResultRequest,
     QuizResultResponse,
     RevertRequest,
@@ -194,6 +197,11 @@ def get_paper_finder() -> PaperFinder:
     return papers.default_finder
 
 
+def get_quiz_checker() -> Callable:
+    """퀴즈 정답 검산 함수(본문용 get_generator와 별개). 테스트는 app.dependency_overrides[get_quiz_checker]로."""
+    return quiz_check.check_quiz
+
+
 def get_learner_context(db: Database) -> tuple[LearnerProfile, list[Weakness]]:
     """학습자 블록 재료. 미리보기·생성이 이 함수 하나만 거친다. 프로필 없으면 409."""
     found = db.get_profile()
@@ -292,6 +300,16 @@ def _demo_match(req: MaterialRequest, profile: LearnerProfile,
     return cache.match_entry(req, profile.level)
 
 
+def _check_quiz(material: Material, meta: LLMMeta, checker: Callable,
+                on_start: Callable[[], None] | None) -> tuple[Material, QuizCheckInfo]:
+    """저장 전 퀴즈 정답 검산. 무슨 일이 있어도 생성을 막지 않는다(실패면 원래 자료 + status="failed")."""
+    try:
+        return checker(material, meta, on_start)
+    except Exception as exc:  # check_quiz는 예외를 내지 않지만, 가짜·버그 대비
+        logger.error("quiz checker raised type=%s", type(exc).__name__)
+        return material, quiz_check.make_info(status="failed", reason="internal")
+
+
 @app.get("/api/demo", response_model=DemoInfo)
 def demo_info(cache: DemoCache | None = Depends(get_demo_cache)) -> DemoInfo:
     if cache is None:
@@ -324,6 +342,7 @@ def create_material(
     store: ProgressStore = Depends(get_progress),
     finder: PaperFinder = Depends(get_paper_finder),
     cache: DemoCache | None = Depends(get_demo_cache),
+    checker: Callable = Depends(get_quiz_checker),
 ) -> CreateMaterialResponse:
     job_id = req.job_id
     if job_id:
@@ -333,7 +352,7 @@ def create_material(
             raise _error(409, "JOB_CONFLICT", MSG_JOB_CONFLICT)
 
     try:
-        resp = _generate_and_save(req, gen, db, store, job_id, finder, cache)
+        resp = _generate_and_save(req, gen, db, store, job_id, finder, cache, checker)
     except HTTPException as e:
         if job_id and isinstance(e.detail, dict):
             store.fail(job_id, e.detail.get("code", "ERROR"), e.detail.get("message", ""))
@@ -376,7 +395,8 @@ def _save_demo(req: CreateMaterialRequest, slug: str, hit: DemoCacheFile, db: Da
 def _generate_and_save(req: CreateMaterialRequest, gen: Callable, db: Database,
                        store: ProgressStore, job_id: str | None,
                        finder: PaperFinder | None = None,
-                       cache: DemoCache | None = None) -> CreateMaterialResponse:
+                       cache: DemoCache | None = None,
+                       checker: Callable | None = None) -> CreateMaterialResponse:
     profile, weaknesses = get_learner_context(db)  # 미리보기와 같은 함수 (프로필 없으면 409, 검색 전)
 
     found = _demo_match(req, profile, cache)  # 미리보기와 같은 함수
@@ -414,6 +434,11 @@ def _generate_and_save(req: CreateMaterialRequest, gen: Callable, db: Database,
     material, cited, removed = papers.finalize_citations(material, paper_list)
     if info is not None:
         info = info.model_copy(update={"cited": cited, "removed_citations": removed})
+
+    # 5단계 14절: 저장 전에 검산 → 문항 번호가 저장될 때 확정된다. 본문 모델 기록(attempts 등)과 섞지 않음
+    on_start = (lambda: store.set_stage(job_id, "checking_quiz")) if job_id else None
+    material, check_info = _check_quiz(material, meta, checker or quiz_check.check_quiz, on_start)
+    meta = meta.model_copy(update={"quiz_check": check_info})
 
     if job_id:
         store.set_stage(job_id, "saving")
@@ -664,10 +689,13 @@ def quiz_result(mid: int, req: QuizResultRequest, db: Database = Depends(get_db)
                                   is_correct=False, **base)
 
     concept, key = concepts.resolve_quiz_concept(item, detail.material)
+    # D5-28: "정답 확인 필요" 문항은 틀려도 결과만 저장하고 약점은 기록하지 않는다
+    check = detail.llm.quiz_check
+    flagged = check is not None and any(f.quiz_index == req.quiz_index for f in check.flagged)
     try:
         res = db.add_quiz_result(mid, req.attempt_no, req.mode, req.quiz_index,
                                  quiz.encode_given(req.answer, g.self_marked), g.is_correct,
-                                 concept, key)
+                                 concept, key, record_weakness=not flagged)
     except AttemptNotFound:
         raise _error(404, "ATTEMPT_NOT_FOUND", MSG_ATTEMPT_NOT_FOUND)
     except AttemptModeMismatch:
@@ -683,7 +711,9 @@ def quiz_result(mid: int, req: QuizResultRequest, db: Database = Depends(get_db)
         attempt_no=res.attempt_no, is_correct=res.record.is_correct, result=res.record,
         weakness=_merged_line(db, res.weakness) if res.weakness else None,
         weakness_status=res.weakness_status, attempt=res.attempt,
-        review_indices=res.review_indices, **base,
+        review_indices=res.review_indices,
+        weakness_skipped=flagged and not res.record.is_correct and res.record.weakness_id is None,
+        **base,
     )
 
 

@@ -134,6 +134,34 @@ class ClaimsOutput(BaseModel):
         return v
 
 
+class QuizCheckEvalRow(BaseModel):
+    """검산한 객관식 1개 (5단계 설계 14.8절)."""
+
+    quiz_index: int  # 원래 번호(0부터)
+    marked: int
+    solved: int | None = None
+    outcome: Literal["match", "mismatch", "unsure"]
+    negative: bool = False  # 부정형 질문인지(집계용 근사값)
+
+
+class QuizCheckEvalResult(BaseModel):
+    """quiz_check/items/{item_id}.json."""
+
+    item_id: str
+    variant: Variant
+    status: Literal["ok", "failed"]
+    reason: str | None = None
+    model: str | None = None
+    reasoning_effort: str = ""
+    prompt_sha256: str = ""
+    rows: list[QuizCheckEvalRow] = Field(default_factory=list)
+    # 항상 drop=True 규칙으로 계산(앱의 QUIZ_CHECK_DROP과 무관). 원래 번호
+    would_drop: list[int] = Field(default_factory=list)
+    would_flag: list[int] = Field(default_factory=list)
+    elapsed_ms: int = 0
+    checked_at: str
+
+
 class Manifest(BaseModel):
     run_id: str
     created_at: str

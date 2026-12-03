@@ -387,3 +387,21 @@ def test_ev19_busy_and_rate_limit_alternate(out, settings):
     assert run(out, gen=gen, settings=settings) == 2
     assert len(gen.calls) == 40 and len(log_lines(out)) == 40
     assert ok_count(out) == 0
+
+
+# T-EV21: generate는 검산하지 않는다
+def test_ev21_generate_does_not_check_quiz(out, settings, monkeypatch):
+    from app import quiz_check as appqc
+    from eval import quiz_check as evalqc
+
+    def boom(*a, **kw):
+        raise AssertionError("generate가 퀴즈 검산을 불렀음")
+    for name in ("check_quiz", "solve_items", "build_quiz_check_prompt", "apply_policy"):
+        monkeypatch.setattr(appqc, name, boom)
+    monkeypatch.setattr(evalqc, "check_item", boom)
+    gen = EvalGen()
+    assert run(out, "--only", "T01", gen=gen, settings=settings) == 0
+    assert len(gen.calls) == 4 and not (out / "quiz_check").exists()
+    for r in ResultStore(out).load_all():
+        assert [q["q"] for q in r.material["quiz"]] == [q["q"] for q in principled_dict()["quiz"]]
+        assert r.llm.quiz_check is None

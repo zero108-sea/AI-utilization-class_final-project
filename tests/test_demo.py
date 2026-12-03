@@ -333,3 +333,44 @@ def test_dm10_cli_from_eval_then_list(tmp_path, monkeypatch, capsys):
 def test_dm11_stage_text():
     st = JobStatus(job_id=JOB, kind="material", stage="demo_cache", started_at_ms=0, updated_at_ms=0)
     assert progress.describe(st) == "데모 모드: 미리 만든 자료를 불러오고 있어요"
+
+
+# T-DM12: 데모 캐시 경로는 검산하지 않고, 캐시의 quiz_check를 그대로 저장
+CHECK = {"status": "checked", "reason": None, "model": "groq-cache-model", "same_model": False, "asked": 1,
+         "dropped": [], "flagged": [{"quiz_index": 0, "kind": "unsure", "solved": None}], "elapsed_ms": 7,
+         "message": "캐시 안내"}
+
+
+@pytest.mark.parametrize("saved", [CHECK, None])
+def test_dm12_no_check_and_cached_value_kept(client, db, store, profile_saved, tmp_path, saved):
+    def boom(*a, **kw):
+        raise AssertionError("데모 캐시가 맞는데 검산기를 불렀음")
+    main.app.dependency_overrides[main.get_quiz_checker] = lambda: boom
+    use_gen(NoGen())
+    c = json.loads(json.dumps(CACHED))
+    if saved:
+        c["llm"]["quiz_check"] = saved
+    d = tmp_path / "qc_cache"
+    d.mkdir()
+    (d / "one.json").write_text(json.dumps(c, ensure_ascii=False), encoding="utf-8")
+    use_cache(d)
+    r = client.post("/api/materials", json={**BODY, "job_id": JOB})
+    assert r.status_code == 200 and r.json()["llm"]["quiz_check"] == saved
+    assert "checking_quiz" not in {h.stage for h in store.history(JOB)}
+    mid = r.json()["id"]
+    assert client.get(f"/api/materials/{mid}").json()["llm"]["quiz_check"] == saved
+    assert json.loads(stored(db, mid)["llm_meta_json"])["quiz_check"] == saved
+    q = client.post(f"/api/materials/{mid}/quiz-result",
+                    json={"attempt_no": None, "mode": "full", "quiz_index": 0, "answer": 0}).json()
+    assert q["is_correct"] is False and q["weakness_skipped"] is bool(saved)
+    assert count_rows(db, "weaknesses") == (0 if saved else 1)
+
+
+def test_dm12_export_from_db_keeps_quiz_check(db, db_path, profile_saved, material_text, tmp_path):
+    from app import prompts
+    req = MaterialRequest(topic="트랜스포머", include_papers=False)
+    mid, _ = db.save_material(req, profile_saved, Material.model_validate_json(material_text),
+                              LLMMeta(provider="gemini", model="g", quiz_check=CHECK),
+                              prompts.build_prompt(req, profile_saved, []))
+    [p] = demo.export_from_db(db_path, [mid], tmp_path / "qc_out")
+    assert DemoCacheFile.model_validate_json(p.read_text(encoding="utf-8")).llm.quiz_check.model_dump() == CHECK

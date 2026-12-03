@@ -148,15 +148,45 @@ def assign_blind_ids(item_ids: Sequence[str], seed: int = BLIND_SEED) -> dict[st
     return {f"B{i:02d}": iid for i, iid in enumerate(ids, start=1)}
 
 
-def write_blind(store: ResultStore, *, force: bool = False, seed: int = BLIND_SEED) -> dict:
-    """blind/Bxx.md + blind_key.csv + human_scoring.csv(없을 때만). 결과 요약 dict."""
+class BlindError(ValueError):
+    """blind를 할 수 없음(파일은 바꾸지 않음). 글은 그대로 화면에 보인다."""
+
+
+MSG_OTHER_KEY = ("이미 다른 자료로 만든 채점표가 있어요. 새로 만들려면 --force를 붙이세요"
+                 "(기존 채점표는 .bak으로 옮겨요).")
+
+
+def write_blind(store: ResultStore, *, force: bool = False, seed: int = BLIND_SEED,
+                topics: Sequence[str] | None = None) -> dict:
+    """blind/Bxx.md + blind_key.csv + human_scoring.csv(없을 때만). 결과 요약 dict.
+
+    topics(--only): 그 주제의 ok 항목만. 안 되는 경우는 아무것도 쓰기 전에 BlindError(15.2절 표).
+    점수 칸은 늘 빈칸으로 만든다(점수는 사람이 적는다).
+    """
     out_dir = store.dir
-    plan_order = [s.item_id for s in build_plan()]
+    plan = build_plan()
+    if topics is not None:
+        unknown = sorted(set(topics) - {s.topic_id for s in plan})
+        if unknown or not topics:
+            raise BlindError(f"없는 주제 id예요: {', '.join(unknown) or '(빈 값)'} (예: --only T01,T07)")
+        plan = [s for s in plan if s.topic_id in set(topics)]
+    plan_order = [s.item_id for s in plan]
     results = {r.item_id: r for r in store.load_all() if r.status == "ok"}
     ok_ids = [i for i in plan_order if i in results]
     notes: list[str] = []
 
     existing_key = read_key(out_dir)
+    if topics is not None:
+        if not ok_ids:
+            raise BlindError("고른 주제에 생성에 성공한 항목이 없어요. 먼저 generate를 실행하세요.")
+        if existing_key and not force and set(existing_key.values()) != set(ok_ids):
+            raise BlindError(MSG_OTHER_KEY)
+        with_ok = {results[i].topic_id for i in ok_ids}
+        empty = sorted(set(topics) - with_ok)
+        if empty:
+            notes.append(f"생성에 성공한 항목이 없는 주제는 빼고 만들었어요: {', '.join(empty)}")
+    if force and not ok_ids:  # 새로 만들 것이 없으면 기존 채점표를 옮기지 않는다
+        return {"blind_count": 0, "notes": notes}
     if existing_key and not force:
         mapping = existing_key
         missing = [i for i in ok_ids if i not in mapping.values()]
@@ -165,10 +195,15 @@ def write_blind(store: ResultStore, *, force: bool = False, seed: int = BLIND_SE
                          f"(--force로 다시 만들면 들어가요; 채점표는 .bak으로 옮겨져요).")
     else:
         if force:
-            for p in (key_path(out_dir), human_path(out_dir)):
+            # fact_claims.csv도: B01이 다른 자료를 가리키게 되어 옛 판정이 엉뚱한 자료에 붙는다
+            for p in (key_path(out_dir), human_path(out_dir), claims_path(out_dir)):
                 if backup(p):
                     notes.append(f"{p.name}을 {p.name}.bak으로 옮겼어요.")
         mapping = assign_blind_ids(ok_ids, seed)
+        if force:
+            for old in blind_dir(out_dir).glob("B*.md"):
+                if re.fullmatch(r"B\d{2}", old.stem) and old.stem not in mapping:
+                    old.unlink()
         write_csv(key_path(out_dir), KEY_HEADER, sorted(mapping.items()))
     if len(ok_ids) < len(plan_order):
         notes.append(f"생성에 성공한 항목 {len(ok_ids)}/{len(plan_order)}개만 블라인드로 만들었어요.")

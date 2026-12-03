@@ -930,6 +930,8 @@ pre {
 @media (prefers-reduced-motion: reduce) { .progressbar-fill { transition: none; } }
 
 .quiz-card { max-width: 100%; }
+.quiz-check-note { margin: 8px 0 0; color: var(--muted); font-size: 0.88rem; line-height: 1.5; max-width: 70ch; }
+.quiz-flag-why { margin: 2px 0 0; color: var(--muted); font-size: 0.88rem; line-height: 1.5; max-width: 70ch; }
 .quiz-qno { margin: 0; color: var(--muted); font-size: 0.88rem; line-height: 1.4; font-weight: 600; }
 .quiz-q { font-size: 1.2rem; line-height: 1.5; margin: 4px 0 24px; max-width: 70ch; }
 .quiz-text { max-width: 70ch; margin: 6px 0; }
@@ -1001,6 +1003,7 @@ pre {
 .quiz-feedback.is-wrong { background: #fef2f2; border-color: #fecaca; border-left-color: var(--err-ink); }
 .quiz-feedback.is-wrong h3 { color: var(--err-ink); }
 .quiz-weak { margin: 6px 0 0; font-size: 0.9rem; color: var(--ok-ink); font-weight: 600; max-width: 70ch; }
+.quiz-weak.is-skipped { color: var(--ink); } /* 약점에 넣지 않은 이유 */
 .quiz-unsaved {
   display: flex;
   flex-wrap: wrap;

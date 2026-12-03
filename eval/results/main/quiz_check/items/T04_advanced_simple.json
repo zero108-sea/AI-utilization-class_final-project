@@ -1,0 +1,43 @@
+{
+  "item_id": "T04_advanced_simple",
+  "variant": "simple",
+  "status": "ok",
+  "reason": null,
+  "model": "openai/gpt-oss-120b",
+  "reasoning_effort": "low",
+  "prompt_sha256": "a512ba7fa91fa50ae88341775672cee7d15155a1dd9f5a8c4e37a23449bbb8dc",
+  "rows": [
+    {
+      "quiz_index": 0,
+      "marked": 1,
+      "solved": 1,
+      "outcome": "match",
+      "negative": false
+    },
+    {
+      "quiz_index": 1,
+      "marked": 3,
+      "solved": 3,
+      "outcome": "match",
+      "negative": false
+    },
+    {
+      "quiz_index": 2,
+      "marked": 0,
+      "solved": 0,
+      "outcome": "match",
+      "negative": false
+    },
+    {
+      "quiz_index": 4,
+      "marked": 2,
+      "solved": 2,
+      "outcome": "match",
+      "negative": false
+    }
+  ],
+  "would_drop": [],
+  "would_flag": [],
+  "elapsed_ms": 859,
+  "checked_at": "2026-12-03T22:40:49"
+}

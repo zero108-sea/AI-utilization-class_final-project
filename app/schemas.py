@@ -201,6 +201,36 @@ class LLMAttempt(BaseModel):
     wait_before_sec: float = 0
 
 
+class QuizCheckDropped(BaseModel):
+    """5단계 14.6절: 검산 답이 달라 뺀 문항 (QUIZ_CHECK_DROP=True일 때만 생김)."""
+
+    original_index: int  # 빼기 전 번호(0부터)
+    item: QuizItem
+    solved: int  # 검산이 고른 보기(0부터)
+
+
+class QuizCheckFlag(BaseModel):
+    """"정답 확인 필요" 문항."""
+
+    quiz_index: int  # 저장된 자료 기준 번호(0부터)
+    kind: Literal["mismatch", "unsure"]
+    solved: int | None = None  # unsure면 None
+
+
+class QuizCheckInfo(BaseModel):
+    """퀴즈 정답 검산 결과. LLMMeta.quiz_check → llm_meta_json에 저장(D5-29)."""
+
+    status: Literal["checked", "failed", "skipped"]
+    reason: str | None = None
+    model: str | None = None
+    same_model: bool = False  # 본문과 검산의 제공자·모델이 같음
+    asked: int = 0  # 검산에 보낸 객관식 수
+    dropped: list[QuizCheckDropped] = Field(default_factory=list)
+    flagged: list[QuizCheckFlag] = Field(default_factory=list)
+    elapsed_ms: int = 0
+    message: str = ""
+
+
 class LLMMeta(BaseModel):
     provider: Literal["gemini", "groq"] | None = None
     model: str | None = None
@@ -213,6 +243,8 @@ class LLMMeta(BaseModel):
     attempts: list[LLMAttempt] = Field(default_factory=list)
     # 5단계: 데모 캐시에서 불러온 자료면 True (S3 상단 "데모 캐시에서 불러옴")
     demo_cached: bool = False
+    # 5단계: 퀴즈 정답 검산. 옛 자료·/ask·/rewrite·평가 항목은 None. attempts·elapsed_ms에는 검산을 섞지 않음
+    quiz_check: QuizCheckInfo | None = None
 
 
 class CreateMaterialResponse(BaseModel):
@@ -394,7 +426,7 @@ class JobStatus(BaseModel):
     kind: Literal["material", "ask", "rewrite"] = "material"  # 3단계: 진행 상태 용도
     state: Literal["running", "done", "failed"] = "running"
     stage: Literal["starting", "searching_papers", "demo_cache", "calling", "waiting_retry", "fallback",
-                   "saving", "done", "failed"] = "starting"
+                   "checking_quiz", "saving", "done", "failed"] = "starting"
     provider: Literal["gemini", "groq"] | None = None
     model: str | None = None
     attempt: int = 0
@@ -673,6 +705,7 @@ class QuizResultResponse(BaseModel):
     weakness_status: Literal["created", "incremented", "reopened"] | None = None
     attempt: QuizAttemptSummary | None = None
     review_indices: list[int] | None = None
+    weakness_skipped: bool = False  # 5단계: "정답 확인 필요" 문항을 틀려 약점을 기록하지 않았음
 
 
 # ---------------------------------------------------------------------------

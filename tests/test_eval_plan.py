@@ -107,3 +107,18 @@ def test_ev5_parse_simple_rejects(breaker):
     breaker(d)
     with pytest.raises(ValueError):
         parse_simple_material(json.dumps(d, ensure_ascii=False))
+
+
+# T-EV20: 평가 이어하기 보호. 실제 eval/results/main/manifest.json은 읽지 않는다.
+# 2026-12-04 코드 값으로 계산(원칙 값은 설계 9.2.1절에 적힌 값과 같음). 프롬프트·스키마를 **일부러** 바꿀 때만
+# 이 값을 새로 고친다. 그러면 이미 만든 평가 결과와 이어서 할 수 없다(run_eval이 종료 코드 1로 멈춤).
+PRINCIPLED_SHA256 = "552e482fd547f6c8eb844c174362c6f06a158beffe6acc895eea28d627f3bd33"
+SIMPLE_SHA256 = "d9ce2d68d6024f2bb5585d38a1ff63f5b1866de87cf1ed98015ad988e064599d"
+
+
+def test_ev20_prompt_templates_unchanged(settings):
+    from eval.run_eval import build_manifest
+    m = build_manifest("t", settings, sleep_sec=15, allow_fallback=False)
+    assert m.principled_template_sha256 == PRINCIPLED_SHA256
+    assert m.simple_template_sha256 == SIMPLE_SHA256
+    assert m.material_version == 2

@@ -132,3 +132,42 @@ def test_ui7_demo_js():
 def test_create_js_has_server_miss_message():
     from app import demo
     assert f'"{demo.MSG_MISS}"' in _strip_comments((STATIC / "js" / "create.js").read_text(encoding="utf-8"))
+
+
+# ---------------------------------------------------------------------------
+# 5단계 퀴즈 검산 화면 (설계 9.2.1절 T-UI8·T-UI9)
+# ---------------------------------------------------------------------------
+def _js(name: str) -> str:
+    return _strip_comments((STATIC / "js" / name).read_text(encoding="utf-8"))
+
+
+# T-UI8
+def test_ui8_quiz_js_check_handling():
+    src = _js("quiz.js")
+    for word in ("quiz_check", "flagged", "정답 확인 필요", "weakness_skipped", "weakness_saved",
+                 "정답이 확실하지 않은 문항이라 약점에는 넣지 않았어요."):
+        assert word in src, word
+    assert not re.search(r"innerHTML|outerHTML|insertAdjacentHTML|document\.write", src)
+    assert re.search(r"checkNote\.textContent\s*=", src)
+    assert "5문항" not in src  # 문항 수를 박아 두지 않음
+    # 검산이 고른 답·뺀 문항 내용은 화면에 쓰지 않음
+    assert not re.search(r"\.(?:solved|dropped)\b|[\"'`](?:solved|dropped)[\"'`]", src)
+
+
+def test_ui8_check_note_hidden_inside_quiz_view():
+    html = TestClient(main.app).get("/").text
+    assert html.count('id="quiz-check-note"') == 1
+    view = re.search(r'<section id="view-quiz".*?</section>', html, re.S).group(0)
+    note = re.search(r'<p[^>]*id="quiz-check-note"[^>]*>(.*?)</p>', view, re.S)
+    assert note and re.search(r"\shidden\b", note.group(0)) and note.group(1) == ""
+
+
+def test_ui8_only_quiz_view_shows_check():
+    for name in ("reader.js", "library.js"):  # D5-31: S3·S5에는 넣지 않음
+        assert "quiz_check" not in _js(name), name
+
+
+# T-UI9
+def test_ui9_create_js_stage():
+    table = re.search(r"STEP_OF_STAGE\s*=\s*\{(.*?)\}", _js("create.js"), re.S).group(1)
+    assert re.search(r"\bchecking_quiz:\s*1\b", table)

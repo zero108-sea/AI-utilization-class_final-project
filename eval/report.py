@@ -262,7 +262,15 @@ def _pairs_total(domain: str) -> int:
     return sum(1 for t in TOPICS if t.domain == domain) * 2
 
 
-def summary_markdown(agg: dict[str, Any], run_id: str, warnings: list[str]) -> str:
+def _human_line(scored: int, ok: int) -> str:
+    """판정 방법의 사람 채점 줄 (설계 15.5절)."""
+    if not scored:
+        return "- 사람 채점: 하지 않음(선택 사항). 해 보려면 README '사람 채점 (선택)'"
+    return ("- 사람 채점: 블라인드 자료(B01~)로 채점, 채점이 끝난 뒤 blind_key.csv로 항목을 맞춤. "
+            f"채점한 자료 {scored}/{ok}개(빈칸은 평균에서 빠짐)")
+
+
+def summary_markdown(agg: dict[str, Any], run_id: str, warnings: list[str], scored: int = 0) -> str:
     L: list[str] = []
     c = agg["counts"]
     L += [f"# 평가 결과 요약 (run: {run_id})", "",
@@ -356,7 +364,7 @@ def summary_markdown(agg: dict[str, Any], run_id: str, warnings: list[str]) -> s
     L += ["## 5. 판정 방법", "",
           f"- 도식 렌더링: {_method_text(agg['render_method'])} (브라우저 = render_results.json, Mermaid 11.4.1)",
           "- 퀴즈 근거: 정답 글이 근거 문단에 그대로 있거나, 정답 낱말의 60% 이상이 문단에 있으면 일치",
-          "- 사람 채점: 블라인드 자료(B01~)로 채점, 채점이 끝난 뒤 blind_key.csv로 항목을 맞춤",
+          _human_line(scored, c["ok"]),
           "", "## 6. 한계", "", LIMITS_TEXT, ""]
     if warnings:
         L += ["## 채점 경고", ""] + [f"- {w}" for w in warnings] + [""]
@@ -565,7 +573,7 @@ def build_report(store: ResultStore, run_id: str, out: callable = print) -> dict
 
     write_metrics_csv(rows, out_dir / "metrics.csv")
     atomic_write_text(out_dir / "summary.json", json.dumps(agg, ensure_ascii=False, indent=2))
-    atomic_write_text(out_dir / "summary.md", summary_markdown(agg, run_id, warnings))
+    atomic_write_text(out_dir / "summary.md", summary_markdown(agg, run_id, warnings, len(human)))
     atomic_write_text(out_dir / "chart_main.svg", svg_main(agg))
     atomic_write_text(out_dir / "chart_domain.svg", svg_domain(agg))
     atomic_write_text(out_dir / "chart_readability.svg", svg_readability(agg))

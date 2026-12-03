@@ -5,6 +5,7 @@
 - 도식 위치 규칙은 diagram_anchor() 하나로 — 화면(app.js diagramAnchor)과 같은 규칙.
 - 4단계: 해설 속 문단 id는 clean_pids()로 섹션 이름으로 바꾼다(화면 App.cleanPids와 같은 규칙, 원본 불변).
   "떠올려 보기 답"은 섹션 뒤가 아니라 "정답과 해설" 앞 절에 모은다(인출 연습).
+  5단계: 검산에서 표시된 문항의 정답 줄 끝에 "(정답 확인 필요)".
   참고문헌은 본문 문단에서 인용된 번호면 " — 본문 인용"을 붙인다.
 """
 
@@ -121,6 +122,8 @@ def to_markdown(detail: MaterialDetail, labels: dict) -> str:
                 out += [f"{section_label(si, sec)}: {sec.recall_answer}", ""]
 
         out += ["## 정답과 해설", ""]
+        check = detail.llm.quiz_check
+        flagged = {f.quiz_index for f in check.flagged} if check else set()
         for qi, item in enumerate(m.quiz, start=1):
             if item.choices and isinstance(item.answer, int):
                 answer = f"{_circled(item.answer)} {item.choices[item.answer]}"
@@ -130,6 +133,8 @@ def to_markdown(detail: MaterialDetail, labels: dict) -> str:
             loc = where.get(item.source_paragraph)
             if loc:
                 line += f" (다시 읽기: {section_label(loc[0], loc[1])})"
+            if qi - 1 in flagged:
+                line += " (정답 확인 필요)"
             out.append(line)
         out.append("")
 

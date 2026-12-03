@@ -19,6 +19,11 @@
  *  마지막 문항 뒤 [결과 보기] → showResult() "5문항 중 3문항 맞았어요", 틀린 문항 목록, [틀린 문제만 다시 풀기]
  *  복습(#/m/21/review): 문항 = 서버 review_indices(최근 답이 틀린 문항)만 (사용자 결정 D4-5: 회상 질문 카드는 넣지 않음)
  *
+ * 퀴즈 정답 검산(5단계 설계 14.6): detail.llm.quiz_check (없으면 아무것도 안 보임)
+ *   message → renderCheckNote() #quiz-check-note 한 줄 (뺀 문항·표시 문항·확인 실패 문구 모두 서버 글)
+ *   flagged[].quiz_index(0부터, 저장된 자료 기준) → flagOf(qi) → 문항·결과 목록에 "정답 확인 필요" 뱃지
+ *   응답 weakness_skipped → 해설 상자에 "약점에는 넣지 않았어요" 이유
+ *
  * 저장 실패(서버 꺼짐·500): 채점은 화면에서 먼저 보여 주고 "결과를 저장하지 못했어요 [다시 저장]".
  *   다시 보내도 서버 UNIQUE(시도, 문항) 덕분에 중복 저장되지 않음(already_answered).
  * 규칙: alert/confirm 안 씀. 서버·자료 글자는 모두 textContent. LLM 은 부르지 않음(채점은 서버 규칙).
@@ -32,6 +37,12 @@
   const MARKS = ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧"];
   const SHORT_MAX = 100; // 서버 QuizResultRequest.answer 글 최대 길이
   const MSG_NET = "서버와 연결이 끊겼어요. 서버가 켜져 있으면 [다시 저장]을 눌러 주세요.";
+  const FLAG_TEXT = "정답 확인 필요";
+  // 검산이 고른 답(solved)은 정답 힌트가 되므로 보여 주지 않는다
+  const FLAG_WHY = {
+    mismatch: "AI가 다시 풀었을 때 다른 답이 나온 문항이에요.",
+    unsure: "AI가 다시 풀었을 때 답을 하나로 고르지 못한 문항이에요.",
+  };
   const FATAL_CODES = ["ATTEMPT_NOT_FOUND", "ATTEMPT_MODE_MISMATCH", "QUIZ_ITEM_NOT_FOUND", "INVALID_ANSWER"];
 
   const el = {
@@ -49,6 +60,7 @@
     remain: $("quiz-remain"),
     bar: $("quiz-progressbar"),
     barFill: $("quiz-progressbar-fill"),
+    checkNote: $("quiz-check-note"),
     stage: $("quiz-stage"),
     result: $("quiz-result"),
     live: $("quiz-live"),
@@ -114,6 +126,31 @@
     return null;
   }
 
+  // ---------------------------------------------------------------------
+  // 퀴즈 정답 검산 결과 (5단계 설계 14.6)
+  // ---------------------------------------------------------------------
+  function quizCheck() {
+    return (detail.llm && detail.llm.quiz_check) || null;
+  }
+
+  /** 저장된 자료의 qi번(0부터) 문항이 표시됐으면 {quiz_index, kind}, 아니면 null */
+  function flagOf(qi) {
+    const c = quizCheck();
+    return (c && (c.flagged || []).find((f) => f.quiz_index === qi)) || null;
+  }
+
+  function flagBadge() {
+    return make("span", { className: "badge badge-warn badge-small quiz-flag", text: FLAG_TEXT });
+  }
+
+  /** 진행 막대 아래 안내 한 줄. 알릴 것이 없거나 풀 문항이 없으면 숨김 */
+  function renderCheckNote() {
+    const c = quizCheck();
+    const msg = (c && c.message) || "";
+    el.checkNote.textContent = msg;
+    show(el.checkNote, !!msg && session().order.length > 0);
+  }
+
   function goRelated(pid) {
     const s = session();
     if (s) App.state.quizReturn = { mid: s.mid, mode: s.mode };
@@ -162,6 +199,7 @@
     el.materialTitle.textContent = detail.title;
     el.heading.textContent = s.mode === "review" ? "복습: 틀린 문항 다시 풀기" : "퀴즈";
     el.back.setAttribute("href", `#/m/${detail.id}`);
+    renderCheckNote();
     document.title = `${s.mode === "review" ? "복습" : "퀴즈"} · ${detail.title} · 에듀핏`;
   }
 
@@ -244,8 +282,17 @@
     stage.dataset.qi = String(qi);
 
     const no = s.mode === "review" ? `복습 ${s.pos + 1} · 원래 Q${qi + 1}` : `Q${qi + 1}`;
-    stage.appendChild(make("p", { className: "quiz-qno", text: no }));
-    stage.appendChild(make("h2", { className: "quiz-q", text: App.cleanPids(item.q, m), attrs: { id: "quiz-q-text", tabindex: "-1" } }));
+    const qno = make("p", { className: "quiz-qno", text: no });
+    stage.appendChild(qno);
+    const flag = flagOf(qi);
+    const head = make("h2", { className: "quiz-q", text: App.cleanPids(item.q, m), attrs: { id: "quiz-q-text", tabindex: "-1" } });
+    if (flag) {
+      qno.id = "quiz-qno";
+      qno.append(" ", flagBadge());
+      stage.appendChild(make("p", { className: "quiz-flag-why", text: FLAG_WHY[flag.kind] || FLAG_WHY.unsure, attrs: { id: "quiz-flag-why" } }));
+      head.setAttribute("aria-describedby", "quiz-qno quiz-flag-why"); // 초점이 질문으로 바로 가도 뱃지를 읽어 줌
+    }
+    stage.appendChild(head);
 
     if (item.choices && item.choices.length > 0) {
       stage.appendChild(renderChoices(qi, item, ans));
@@ -394,6 +441,9 @@
 
     const wl = weaknessLine(ans);
     if (wl) box.appendChild(make("p", { className: "quiz-weak", text: wl }));
+    else if (ans.weakness_skipped) {
+      box.appendChild(make("p", { className: "quiz-weak is-skipped", text: "정답이 확실하지 않은 문항이라 약점에는 넣지 않았어요." }));
+    }
 
     const rel = relatedButton(item);
     if (rel) {
@@ -504,6 +554,8 @@
           status: d.status,
           weakness: d.weakness || null,
           weakness_status: d.weakness_status || null,
+          weakness_saved: !!d.weakness || rec.weakness_id != null,
+          weakness_skipped: !!d.weakness_skipped,
           message: "",
         };
         announce(d.is_correct ? "맞았어요." : `틀렸어요. 정답: ${correctLabel(item, d.correct_answer)}.`);
@@ -627,10 +679,11 @@
           : "모두 맞았어요. 며칠 뒤 [복습하기]로 다시 떠올려 보세요.",
       }));
     } else if (wrong.length > 0) {
-      box.appendChild(make("p", {
-        className: "quiz-text",
-        text: "틀린 문항은 해설이 가리킨 문단을 다시 읽어 보세요. 틀린 개념은 프로필의 약점 목록에 넣었어요.",
-      }));
+      // 약점 문구는 실제로 기록된 문항·기록하지 않은 문항이 있을 때만
+      const lines = ["틀린 문항은 해설이 가리킨 문단을 다시 읽어 보세요."];
+      if (wrong.some((r) => r.a.weakness_saved)) lines.push("틀린 개념은 프로필의 약점 목록에 넣었어요.");
+      if (wrong.some((r) => r.a.weakness_skipped)) lines.push(`'${FLAG_TEXT}' 문항은 정답이 확실하지 않아 약점에는 넣지 않았어요.`);
+      box.appendChild(make("p", { className: "quiz-text", text: lines.join(" ") }));
     }
     if (s.mode === "review" && correct > 0) {
       // D4-23: 자동으로 해결하지 않고 안내만
@@ -664,7 +717,9 @@
       wrong.forEach(({ qi }) => {
         const item = m.quiz[qi];
         const li = make("li", { className: "wrong-item" });
-        li.appendChild(make("p", { className: "wrong-q", text: `Q${qi + 1}. ${clip(App.cleanPids(item.q, m), 40)}` }));
+        const q = make("p", { className: "wrong-q", text: `Q${qi + 1}. ${clip(App.cleanPids(item.q, m), 40)}` });
+        if (flagOf(qi)) q.append(" ", flagBadge());
+        li.appendChild(q);
         const rel = relatedButton(item);
         if (rel) {
           rel.classList.add("btn-small");

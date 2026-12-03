@@ -39,6 +39,7 @@ KIND_TEXT: dict[str, dict[str, str]] = {
     "material": {"starting": MSG_STARTING, "calling": "{who}({model})로 본문을 만들고 있어요",
                  "saving": MSG_SAVING, "done": MSG_DONE,
                  "searching_papers": "관련 논문을 찾고 있어요 (OpenAlex)",  # 4단계
+                 "checking_quiz": "퀴즈 정답을 다시 풀어 확인하고 있어요",  # 5단계
                  "demo_cache": "데모 모드: 미리 만든 자료를 불러오고 있어요"},  # 5단계
     "ask": {"starting": "질문을 보내고 있어요", "calling": "{who}({model})로 답을 만들고 있어요",
             "saving": "질문 기록을 저장하고 있어요", "done": "답했어요"},
@@ -92,6 +93,8 @@ def describe(status: JobStatus) -> str:
         return _kind_text(status.kind, "searching_papers")
     if status.stage == "demo_cache":
         return _kind_text(status.kind, "demo_cache")
+    if status.stage == "checking_quiz":
+        return _kind_text(status.kind, "checking_quiz")
     if status.stage == "calling":
         if status.fallback:
             return f"대체 모델({who} · {status.model})로 만들고 있어요"
@@ -172,7 +175,8 @@ class ProgressStore:
             st.message = describe(st)
             self._save(st)
 
-    def set_stage(self, job_id: str, stage: Literal["saving", "searching_papers", "demo_cache"]) -> None:
+    def set_stage(self, job_id: str,
+                  stage: Literal["saving", "searching_papers", "demo_cache", "checking_quiz"]) -> None:
         now = self._clock_ms()
         with self._lock:
             cur = self._jobs.get(job_id)

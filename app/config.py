@@ -53,6 +53,15 @@ PAPER_QUERY_GROQ_MAX_TOKENS = 512  # gpt-oss는 추론 토큰 포함
 PAPER_QUERY_TEMPERATURE = 0
 PAPER_QUERY_GROQ_REASONING_EFFORT = "low"
 
+# 5단계: 퀴즈 정답 검산 (5단계 설계 14.3절, D5-25). Groq 1회만, 실패하면 검산 없이 저장
+QUIZ_CHECK_GROQ_TIMEOUT_SEC = 15
+QUIZ_CHECK_GROQ_MAX_TOKENS = 2048  # gpt-oss는 추론 토큰 포함
+QUIZ_CHECK_TEMPERATURE = 0
+QUIZ_CHECK_GROQ_REASONING_EFFORT = "low"
+# D5-37: 효과를 잰 뒤 2026-12-03에 True로 켬. False = 답이 다른 문항도 빼지 않고 "정답 확인 필요" 표시만.
+# True = 빼고 저장(남는 문항이 3개보다 적어지면 빼지 않고 표시).
+QUIZ_CHECK_DROP = True
+
 # 생성 진행 상태 (2단계 설계 5.1절)
 PROGRESS_POLL_HINT_MS = 1000  # 화면이 GET /api/jobs/{id}를 부르는 간격(참고값)
 PROGRESS_TTL_SEC = 600  # 끝난 작업 상태를 메모리에 남겨 두는 시간
@@ -119,7 +128,7 @@ def get_settings() -> Settings:
     )
 
 
-Purpose = Literal["material", "ask", "rewrite", "paper_query"]
+Purpose = Literal["material", "ask", "rewrite", "paper_query", "quiz_check"]
 
 
 def settings_for(purpose: Purpose, base: Settings | None = None) -> Settings:
@@ -127,6 +136,7 @@ def settings_for(purpose: Purpose, base: Settings | None = None) -> Settings:
 
     material: base 그대로. ask/rewrite: 타임아웃·토큰·온도(+ask는 Groq reasoning_effort)만 덮는다.
     paper_query(4단계): 검색어 변환용 Groq 6초·512토큰·온도 0·reasoning_effort=low.
+    quiz_check(5단계): 퀴즈 정답 검산용 Groq 15초·2048토큰·온도 0·reasoning_effort=low.
     키·모델명·재시도 간격(retry_delays)은 바꾸지 않는다.
     """
     base = base or get_settings()
@@ -156,5 +166,13 @@ def settings_for(purpose: Purpose, base: Settings | None = None) -> Settings:
             groq_max_tokens=PAPER_QUERY_GROQ_MAX_TOKENS,
             groq_reasoning_effort=PAPER_QUERY_GROQ_REASONING_EFFORT,
             temperature=PAPER_QUERY_TEMPERATURE,
+        )
+    if purpose == "quiz_check":
+        return replace(
+            base,
+            groq_timeout_sec=QUIZ_CHECK_GROQ_TIMEOUT_SEC,
+            groq_max_tokens=QUIZ_CHECK_GROQ_MAX_TOKENS,
+            groq_reasoning_effort=QUIZ_CHECK_GROQ_REASONING_EFFORT,
+            temperature=QUIZ_CHECK_TEMPERATURE,
         )
     return base

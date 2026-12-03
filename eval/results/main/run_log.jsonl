@@ -31,3 +31,7 @@
 {"ts": "2026-12-02T18:04:15", "item_id": "T02_advanced_simple", "status": "ok", "provider": "gemini", "model": "gemini-3.5-flash", "retries": 0, "fallback": false, "fallback_reason": null, "elapsed_ms": 21463}
 {"ts": "2026-12-02T18:04:22", "item_id": "T02_advanced_principled", "status": "failed", "provider": null, "model": null, "retries": 0, "fallback": false, "fallback_reason": "gemini_rate_limited", "elapsed_ms": 388}
 {"ts": "2026-12-02T18:05:23", "item_id": "T03_advanced_principled", "status": "failed", "provider": null, "model": null, "retries": 0, "fallback": false, "fallback_reason": "gemini_rate_limited", "elapsed_ms": 422}
+{"ts": "2026-12-03T19:03:04", "item_id": "T07_beginner_simple", "status": "failed", "provider": null, "model": null, "retries": 3, "fallback": false, "fallback_reason": "gemini_unavailable_after_retries", "elapsed_ms": 26751}
+{"ts": "2026-12-03T19:04:07", "item_id": "T07_beginner_principled", "status": "failed", "provider": null, "model": null, "retries": 3, "fallback": false, "fallback_reason": "gemini_unavailable_after_retries", "elapsed_ms": 47759}
+{"ts": "2026-12-03T19:04:26", "item_id": "T07_advanced_simple", "status": "failed", "provider": null, "model": null, "retries": 1, "fallback": false, "fallback_reason": "gemini_rate_limited", "elapsed_ms": 3497}
+{"ts": "2026-12-03T19:04:45", "item_id": "T07_advanced_principled", "status": "failed", "provider": null, "model": null, "retries": 1, "fallback": false, "fallback_reason": "gemini_rate_limited", "elapsed_ms": 4517}

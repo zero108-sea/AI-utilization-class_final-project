@@ -1,0 +1,43 @@
+{
+  "item_id": "T05_beginner_principled",
+  "variant": "principled",
+  "status": "ok",
+  "reason": null,
+  "model": "openai/gpt-oss-120b",
+  "reasoning_effort": "low",
+  "prompt_sha256": "1a7dd63ac931bf059ca08e7a1668db7d5b43e704305ae3de2755ea65e8a0a433",
+  "rows": [
+    {
+      "quiz_index": 0,
+      "marked": 2,
+      "solved": 2,
+      "outcome": "match",
+      "negative": false
+    },
+    {
+      "quiz_index": 1,
+      "marked": 1,
+      "solved": 1,
+      "outcome": "match",
+      "negative": false
+    },
+    {
+      "quiz_index": 2,
+      "marked": 2,
+      "solved": 2,
+      "outcome": "match",
+      "negative": false
+    },
+    {
+      "quiz_index": 3,
+      "marked": 0,
+      "solved": 0,
+      "outcome": "match",
+      "negative": false
+    }
+  ],
+  "would_drop": [],
+  "would_flag": [],
+  "elapsed_ms": 742,
+  "checked_at": "2026-12-03T22:41:20"
+}

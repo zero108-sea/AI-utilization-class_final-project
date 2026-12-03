@@ -410,3 +410,107 @@ def test_hu1_only_headings_masked_and_items_unchanged(out):
     for name, text in keep.items():
         assert text in body, name
     assert d["title"] == "트랜스포머 어텐션 입문"  # 넘긴 자료도 그대로
+
+
+# ---------------------------------------------------------------------------
+# T-HU8~T-HU12, T-RP8: 선택 채점 (설계 15절). 점수는 이 파일의 임시 폴더에서만 흉내 낸다.
+# ---------------------------------------------------------------------------
+def tree(out) -> dict:
+    return {str(p.relative_to(out)): p.read_bytes() for p in sorted(out.rglob("*")) if p.is_file()}
+
+
+def topic_ids(*topics) -> list[str]:
+    return [s.item_id for s in PLAN if s.topic_id in topics]
+
+
+# T-HU8
+def test_hu8_only_topics(out):
+    store = fill(out, topic_ids("T01", "T02", "T07"))
+    store.write(item("T07_advanced_simple", status="failed"))
+    assert run(out, "--only", "T01,T07", cmd="blind") == 0
+    want = set(topic_ids("T01", "T07")) - {"T07_advanced_simple"}
+    key = human.read_key(out)
+    assert set(key.values()) == want and sorted(key) == [f"B{i:02d}" for i in range(1, 8)]
+    assert sorted(p.name for p in (out / "blind").iterdir()) == [f"B{i:02d}.md" for i in range(1, 8)]
+    rows = read_csv(out / "human_scoring.csv")
+    assert [r["blind_id"] for r in rows] == sorted(key)
+    assert all(v == "" for r in rows for k, v in r.items() if k != "blind_id")
+
+
+# T-HU9
+@pytest.mark.parametrize("only", ["T99", "T01,T99", "T05", ","])
+@pytest.mark.parametrize("flags", [[], ["--force"]])
+def test_hu9_bad_topics_change_nothing(out, only, flags):
+    fill(out, topic_ids("T01", "T02"))
+    before = tree(out)
+    assert run(out, "--only", only, *flags, cmd="blind") == 1
+    assert tree(out) == before and not (out / "blind").exists()
+    run(out, cmd="blind")
+    (out / "fact_claims.csv").write_text("x", encoding="utf-8")
+    before = tree(out)
+    assert run(out, "--only", only, *flags, cmd="blind") == 1
+    assert tree(out) == before
+
+
+def test_hu9_partly_missing_topic_continues(out, capsys):
+    fill(out, topic_ids("T01"))
+    assert run(out, "--only", "T01,T05", cmd="blind") == 0
+    assert "T05" in capsys.readouterr().out and set(human.read_key(out).values()) == set(topic_ids("T01"))
+
+
+# T-HU10
+def test_hu10_different_set_needs_force(out, capsys):
+    fill(out, topic_ids("T01", "T02"))
+    assert run(out, "--only", "T01", cmd="blind") == 0
+    before = tree(out)
+    capsys.readouterr()
+    assert run(out, "--only", "T02", cmd="blind") == 1
+    assert human.MSG_OTHER_KEY in capsys.readouterr().out and tree(out) == before
+    assert run(out, "--only", "T01,T02", cmd="blind") == 1 and tree(out) == before
+    assert run(out, "--only", "T01", cmd="blind") == 0 and tree(out) == before
+
+
+# T-HU11
+@pytest.mark.parametrize("only,n", [(["--only", "T02"], 4), ([], 8)])
+def test_hu11_force_backs_up_all(out, settings, only, n):
+    fill(out, topic_ids("T01", "T02"))
+    run(out, cmd="blind")
+    run(out, cmd="claims", gen=EvalGen(), settings=settings)
+    names = ("blind_key.csv", "human_scoring.csv", "fact_claims.csv")
+    old = {name: (out / name).read_bytes() for name in names}
+    items = {k: v for k, v in tree(out).items() if k.startswith("items/")}
+    assert run(out, *only, "--force", cmd="blind") == 0
+    assert {name: (out / f"{name}.bak").read_bytes() for name in names} == old
+    assert not (out / "fact_claims.csv").exists()  # 옛 판정이 다른 자료에 붙지 않음
+    assert sorted(p.name for p in (out / "blind").iterdir()) == [f"B{i:02d}.md" for i in range(1, n + 1)]
+    assert len(human.read_key(out)) == n == len(read_csv(out / "human_scoring.csv"))
+    assert {k: v for k, v in tree(out).items() if k.startswith("items/")} == items
+
+
+# T-HU12
+def test_hu12_guide_text(out, capsys):
+    fill(out, topic_ids("T01", "T07"))
+    assert run(out, "--only", "T01,T07", cmd="blind") == 0
+    text = capsys.readouterr().out
+    for part in ("[사람 채점은 선택 사항이에요]", "\n1) ", "\n2) ", "\n3) ", "python -m eval.run_eval report",
+                 "이번 8개는 약 24~40분", "점수는 사람이 직접 적어요. AI가 점수를 채우지 않아요.", "따로 복사해 두세요"):
+        assert part in text, part
+    assert all(re.fullmatch(r"B\d\d\.md", p.name) for p in (out / "blind").iterdir())
+
+
+# T-RP8
+def test_rp8_human_line_and_auto_values(out):
+    store = fill(out, T12)
+    human.write_blind(store)
+    build(store)
+    text = summary(store)
+    assert "- 사람 채점: 하지 않음(선택 사항)" in text and "채점한 자료" not in text
+    before = md_table(text, MAIN)
+    assert row_of(before, "자연스러움(1~5)")["원칙 전체"] == "(미채점)"
+    write_scores(store, {T12_P[0]: {"naturalness": "4"}, T12_P[1]: {"level_fit": "3"}})
+    build(store)
+    text = summary(store)
+    assert "채점한 자료 2/8개" in text and "하지 않음(선택 사항)" not in text
+    after = md_table(text, MAIN)
+    changed = {next(iter(a.values())) for a, b in zip(before, after) if a != b}
+    assert changed == {"자연스러움(1~5)", "수준 적합성(1~5)"}

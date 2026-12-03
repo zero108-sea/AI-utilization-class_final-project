@@ -618,13 +618,14 @@ class Database:
     # ------------------------------------------------------------------ 4단계: 퀴즈 결과
     def add_quiz_result(self, mid: int, attempt_no: int | None, mode: Literal["full", "review"],
                         quiz_index: int, given_json: str, is_correct: bool, concept: str,
-                        concept_key: str) -> QuizSaveResult:
+                        concept_key: str, *, record_weakness: bool = True) -> QuizSaveResult:
         """문항 답 1개 저장 (4단계 설계 3.3절). 한 연결·한 트랜잭션, 첫 문장 BEGIN IMMEDIATE.
 
         - attempt_no=None → 새 시도 번호 MAX+1. 있으면 그 시도가 있는지(AttemptNotFound)·mode가 같은지
           (AttemptModeMismatch) 확인.
         - 같은 (attempt_no, quiz_index)가 이미 있으면 그 행을 돌려준다(already=True, 약점 변화 없음).
-        - 오답이면 upsert_weakness(source="quiz"). INSERT + materials.updated_at 갱신.
+        - 오답이면 upsert_weakness(source="quiz"). record_weakness=False("정답 확인 필요" 문항, D5-28)면
+          약점만 건너뛰고 결과는 저장. INSERT + materials.updated_at 갱신.
         예외가 나면 전부 롤백(sqlite3.Error는 그대로 올림).
         """
         ts = self._ts()
@@ -655,7 +656,7 @@ class Database:
                 already = True
                 row = existing
             else:
-                if not is_correct:
+                if not is_correct and record_weakness:
                     weakness, status = self.upsert_weakness(conn, concept, concept_key, "quiz", mid, ts)
                 cur = conn.execute(
                     """INSERT INTO quiz_results (material_id, attempt_no, mode, quiz_index, given_answer,

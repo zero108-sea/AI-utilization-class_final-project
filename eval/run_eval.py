@@ -4,8 +4,10 @@
                                              [--level beginner|advanced] [--sleep 15] [--skip-failed]
                                              [--allow-fallback] [--force] [--run-id main]
   .venv/bin/python -m eval.run_eval render-check
-  .venv/bin/python -m eval.run_eval blind [--force]
+  .venv/bin/python -m eval.run_eval blind [--only T01,T07] [--force]
   .venv/bin/python -m eval.run_eval claims [--topics T01,T02 | all] [--force]
+  .venv/bin/python -m eval.run_eval quiz-check [--only T01] [--variant principled] [--limit N] [--sleep 15]
+                                               [--force | --summary-only]   # 퀴즈 정답 검산(Groq, 이어하기)
   .venv/bin/python -m eval.run_eval report
 
 - 서버·DB를 쓰지 않는다: app.prompts·app.llm·app.papers·app.schemas 함수만 직접 부른다(app.db·app.main import 없음).
@@ -14,6 +16,7 @@
 - 모델: Gemini만(allow_fallback=False, D5-3). 503 등은 2·4·8초 재시도 후 실패로 기록.
 - 종료 코드: 0 모두 ok / 1 사용법·설정 오류 / 2 실패 항목 남음 / 3 무료 한도로 멈춤(429 연속 2개)
              / 4 Gemini 혼잡·시간 초과로 멈춤(연속 3개)
+             (quiz-check의 3은 Groq 429 연속 2개. 결과는 quiz_check/ 폴더에만 쓴다)
 """
 
 from __future__ import annotations
@@ -39,6 +42,7 @@ from app.config import Settings  # noqa: E402
 from app.schemas import MaterialRequest, parse_material  # noqa: E402
 from eval import human as humanmod  # noqa: E402
 from eval import prompts_eval, report  # noqa: E402
+from eval import quiz_check as quizmod  # noqa: E402
 from eval.models import EvalError, EvalItemResult, EvalItemSpec, Manifest, parse_simple_material  # noqa: E402
 from eval.render_check import write_render_check  # noqa: E402
 from eval.store import ResultStore  # noqa: E402
@@ -65,6 +69,15 @@ MSG_NEED_GEMINI = "평가는 Gemini 키가 필요해요. .env의 GEMINI_API_KEY�
 MSG_RATE_LIMIT = "Gemini 무료 한도에 걸렸어요. 내일(또는 잠시 뒤) 같은 명령으로 이어 하세요."
 MSG_BUSY = (f"Gemini(구글 서버)가 혼잡하거나 제시간에 답하지 않아 {BUSY_STOP}개 항목이 연속으로 실패해서 멈췄어요. "
             "시간을 두고 같은 명령을 다시 실행하면 이어서 해요.")
+MSG_NEED_GROQ = "퀴즈 검산은 Groq 키가 필요해요. .env의 GROQ_API_KEY를 채운 뒤 다시 실행해 주세요."
+MSG_GROQ_LIMIT = "Groq 무료 한도에 걸렸어요. 잠시 뒤(또는 내일) 같은 명령으로 이어 하세요."
+MSG_BLIND_GUIDE = """[사람 채점은 선택 사항이에요]
+1) {folder}의 B01.md부터 읽고 human_scoring.csv에 점수를 적어요. 모두 채우지 않아도 돼요.
+2) 채점이 끝날 때까지 blind_key.csv는 열지 마세요(어느 프롬프트로 만든 자료인지 적혀 있어요).
+3) 끝나면: .venv/bin/python -m eval.run_eval report
+자료 하나에 약 3~5분, 이번 {n}개는 약 {lo}~{hi}분이에요(어림값). 점수 기준은 README의 '사람 채점 (선택)'에 있어요.
+점수는 사람이 직접 적어요. AI가 점수를 채우지 않아요.
+--force로 다시 만들면 .bak은 한 벌만 남아요. 채점한 파일은 따로 복사해 두세요."""
 MSG_MANIFEST_DIFF = ("이미 만든 결과와 템플릿·모델 설정이 달라요. 섞이지 않게 멈췄어요. "
                      "새로 시작하려면 --run-id를 바꾸거나, 그래도 이어 하려면 --force를 붙이세요.")
 
@@ -178,6 +191,10 @@ def run_item(spec: EvalItemSpec, *, gen: Callable, settings: Settings, allow_fal
         citations = {"cited": cited, "removed": removed}
     return EvalItemResult(**base, status="ok", llm=meta, material=out.model_dump(mode="json"),
                           citations=citations, finished_at=_now())
+
+
+def _topic_ids(text: str) -> list[str]:
+    return [t.strip() for t in text.split(",") if t.strip()]
 
 
 def _filter_plan(plan: list[EvalItemSpec], args) -> list[EvalItemSpec]:
@@ -301,7 +318,12 @@ def cmd_render_check(args, out: Callable[[str], None] = print) -> int:
 
 def cmd_blind(args, out: Callable[[str], None] = print) -> int:
     store = ResultStore(_out_dir(args))
-    res = humanmod.write_blind(store, force=args.force)
+    try:
+        res = humanmod.write_blind(store, force=args.force,
+                                   topics=_topic_ids(args.only) if args.only else None)
+    except humanmod.BlindError as exc:
+        out(str(exc))
+        return EXIT_USAGE
     if res["blind_count"] == 0:
         out("생성에 성공한 항목이 없어 블라인드 자료를 만들지 못했어요. 먼저 generate를 실행하세요.")
         return EXIT_USAGE
@@ -309,6 +331,64 @@ def cmd_blind(args, out: Callable[[str], None] = print) -> int:
         out(n)
     out(f"블라인드 자료 {res['blind_count']}개를 {store.dir / 'blind'} 에 만들었어요. "
         "blind_key.csv는 채점이 끝날 때까지 열지 마세요.")
+    n = res["blind_count"]
+    out(MSG_BLIND_GUIDE.format(folder=store.dir / "blind", n=n, lo=3 * n, hi=5 * n))
+    return EXIT_OK
+
+
+def cmd_quiz_check(args, gen: Callable = llm.generate_json, sleep: Callable[[float], None] = time.sleep,
+                   settings: Settings | None = None, out: Callable[[str], None] = print) -> int:
+    """이미 만든 자료의 퀴즈를 검산(14.8절). 기존 결과 파일은 읽기만, quiz_check/ 폴더에만 쓴다."""
+    if args.sleep < 0 or (args.limit is not None and args.limit < 0):
+        out("--sleep, --limit는 0 이상이어야 해요.")
+        return EXIT_USAGE
+    store = ResultStore(_out_dir(args))
+    everything = quizmod.ok_items(store)
+    items = everything
+    if args.only:
+        wanted = _topic_ids(args.only)
+        unknown = sorted(set(wanted) - {t.id for t in TOPICS})
+        if unknown or not wanted:
+            out(f"없는 주제 id예요: {', '.join(unknown) or '(빈 값)'}")
+            return EXIT_USAGE
+        items = [i for i in items if i.topic_id in wanted]
+    if args.variant:
+        items = [i for i in items if i.variant == args.variant]
+    if not items:
+        out("검산할 자료가 없어요(생성에 성공한 항목이 없음).")
+        return EXIT_USAGE
+    if not args.summary_only:
+        settings = settings or config.get_settings()  # 키 값은 출력하지 않는다
+        if not settings.groq_api_key:
+            out(MSG_NEED_GROQ)
+            return EXIT_USAGE
+
+    summary_path = quizmod.check_dir(store) / "summary.md"
+    try:
+        quizmod.read_csv(quizmod.review_path(store))  # 못 읽는 표면 AI를 부르기 전에 멈춘다
+    except UnicodeDecodeError:
+        out("review.csv를 읽지 못했어요. 'CSV UTF-8' 형식으로 다시 저장해 주세요.")
+        return EXIT_USAGE
+    res = None
+    if not args.summary_only:
+        res = quizmod.run_quiz_check(store, items, gen=gen, settings=settings, sleep=sleep,
+                                     sleep_sec=args.sleep, limit=args.limit, force=args.force, out=out)
+    for w in quizmod.write_summary(store, everything, args.run_id):  # 집계는 고른 일부가 아니라 전체
+        out(f"경고: {w}")
+    if res is None:
+        out(f"{summary_path} 를 다시 썼어요(AI 호출 없음).")
+        return EXIT_OK
+    left = len(items) - res["ok"] - res["failed"]
+    out(f"이번 실행에서 검산 {res['called']}회 · 대상 {len(items)}개 중 ok {res['ok']}, "
+        f"실패 {res['failed']}, 남음 {left}")
+    out(f"{quizmod.review_path(store)} 의 verdict 칸을 사람이 채운 뒤 quiz-check --summary-only를 실행하면 "
+        f"{summary_path} 에 반영돼요. 판정은 AI가 채우지 않아요.")
+    if res["stopped"]:
+        out(MSG_GROQ_LIMIT)
+        return EXIT_RATE_LIMIT
+    if res["failed"]:
+        out("실패 항목은 같은 명령을 다시 실행하면 이어서 다시 시도해요.")
+        return EXIT_FAILED_LEFT
     return EXIT_OK
 
 
@@ -369,10 +449,21 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("render-check", parents=[common], help="도식 브라우저 검사 페이지 만들기")
     b = sub.add_parser("blind", parents=[common], help="블라인드 자료·채점표 만들기")
-    b.add_argument("--force", action="store_true", help="키·채점표를 .bak으로 옮기고 새로 만들기")
+    b.add_argument("--only", default="", help="이 주제만, 쉼표 구분 (예: T01,T07)")
+    b.add_argument("--force", action="store_true",
+                   help="키·채점표·fact_claims.csv를 .bak으로 옮기고 새로 만들기")
     c = sub.add_parser("claims", parents=[common], help="사실 주장 추출(Groq)")
     c.add_argument("--topics", default="", help="주제 id 쉼표 구분 또는 all (기본 T01,T02,T03,T07,T09)")
     c.add_argument("--force", action="store_true", help="fact_claims.csv를 .bak으로 옮기고 새로 만들기")
+    q = sub.add_parser("quiz-check", parents=[common], help="퀴즈 정답 검산(Groq, 이어하기)",
+                       epilog="종료 코드: 0 모두 됨 / 1 Groq 키·자료 없음·사용법 오류 / 2 실패 남음 / 3 Groq 429 연속 2개")
+    q.add_argument("--only", default="", help="주제 id, 쉼표 구분 (예: T01,T03)")
+    q.add_argument("--variant", choices=["simple", "principled"], default=None)
+    q.add_argument("--limit", type=int, default=None, help="이번 실행에서 검산할 자료 최대 수")
+    q.add_argument("--sleep", type=float, default=quizmod.DEFAULT_SLEEP_SEC, help="요청 사이 대기(초), 기본 15")
+    mode = q.add_mutually_exclusive_group()
+    mode.add_argument("--force", action="store_true", help="옛 검산 결과·review.csv를 .bak으로 옮기고 새로")
+    mode.add_argument("--summary-only", action="store_true", help="AI 호출 없이 summary.md만 다시")
     sub.add_parser("report", parents=[common], help="표·그래프 만들기")
     return parser
 
@@ -390,6 +481,8 @@ def main(argv: Sequence[str] | None = None, *, gen: Callable | None = None,
         return cmd_blind(args)
     if args.cmd == "claims":
         return cmd_claims(args, gen=gen, sleep=sleep, settings=settings)
+    if args.cmd == "quiz-check":
+        return cmd_quiz_check(args, gen=gen, sleep=sleep, settings=settings)
     if args.cmd == "report":
         return cmd_report(args)
     return EXIT_USAGE
