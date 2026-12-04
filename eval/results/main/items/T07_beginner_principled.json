@@ -7,64 +7,192 @@
   "variant": "principled",
   "profile_key": "student",
   "domain": "liberal",
-  "status": "failed",
+  "status": "ok",
   "prompt_text": "## [1. 원칙 블록]\n아래 규칙을 지켜 교재를 써라.\nP1. 본문 전에 학습자의 배경(컴퓨터공학과 2학년)에서 익숙한 개념 하나와 연결하는 도입 문단을 쓰고, 전체 구조를 Mermaid 마인드맵으로 먼저 제시하라\nP2. 입문: 용어마다 정의, 풀이 예제 2개 이상, 단계별 설명. 심화: 정의 생략, 예제 대신 응용 문제·반례·한계 중심\nP3. 섹션은 3~6개, 섹션당 300자~600자, 각 섹션 끝에 한 줄 요약. 핵심 용어 5~8개를 본문 전에 정의하라. 본문과 무관한 역사·일화는 넣지 마라\nP4. 도식은 설명하는 문단 바로 뒤에 넣고, 노드 라벨은 본문 용어와 똑같이 써라\nP5. '~해요'체로, 독자에게 말을 걸듯 써라\nP6. 각 섹션 끝에 답을 바로 보여주지 않는 회상 질문 1개, 마지막에 객관식+단답 퀴즈 5문항(정답 문단 id 포함)\nP7. 학습자가 고른 문장에 대해 '왜 그런가'를 2~3문장으로, 학습자 수준에 맞춰 설명하라. 원문 사실은 바꾸지 마라\nP8. 오답 해설은 학습자가 고른 보기의 오해를 짚고, 다시 읽을 문단을 지정하라. 칭찬만 하지 마라\n\n## [2. 학습자 블록]\n신분: 학생\n전공·직무: 컴퓨터공학과 2학년\n수준: 입문\n목적: 시험\n선호 형식: 도식 많이\n하루 학습 시간: 30분\n최근 약점(최근 순, 최대 5개):\n- 없음\n수준 규칙: 원칙 P2의 입문 규칙을 따른다\n약점 활용: 위 약점 중 이번 주제와 관련된 개념이 있으면 더 자세히 풀어 설명하고 퀴즈에 포함하라. 관련 없으면 무시하라.\n선호 형식 반영: 섹션마다 도식을 넣어라\n신분별 강조: 학생은 시험이 목표이므로 원칙 P6(인출 연습)을 더 강조하라. 회상 질문은 시험에 나올 핵심 개념을 스스로 설명하게 묻고, 퀴즈 오답 보기는 학생이 자주 하는 오해로 만들어라.\n분량 규칙: 섹션당 원칙 P3 범위(300~600자) 안에서 써라.\n\n## [3. 요청 블록]\n주제: 칸트의 정언명령\n세부 범위: 지정 없음\n분량: 보통: 섹션 4~5개\n관련 논문: 없음. 본문에 [n] 인용 번호를 넣지 말고 references는 빈 배열 []로 둬라.\n\n## [4. 출력 형식 블록]\n반드시 아래 JSON 스키마를 따르는 JSON 객체 하나만 출력하라. JSON 앞뒤에 설명 문장이나 ``` 코드블록을 붙이지 마라.\n{\"title\": \"...\", \"intro\": {\"analogy\": \"...\", \"mindmap_mermaid\": \"...\"},\n \"terms\": [{\"term\": \"...\", \"definition\": \"...\"}],\n \"sections\": [{\"id\": \"s1\", \"heading\": \"...\",\n   \"paragraphs\": [{\"id\": \"s1p1\", \"text\": \"... [1]\"}],\n   \"diagram_mermaid\": \"...\", \"diagram_after\": \"s1p1\", \"recall_question\": \"...\", \"recall_answer\": \"...\", \"summary\": \"...\"}],\n \"quiz\": [{\"q\": \"...\", \"choices\": [\"...\"], \"answer\": 0, \"explanation\": \"...\", \"source_paragraph\": \"s1p1\"}],\n \"references\": [{\"n\": 1, \"title\": \"...\", \"url\": \"...\"}]}\n규칙:\n- sections[].id는 \"s1\", \"s2\"… 순서대로, paragraphs[].id는 \"s{섹션번호}p{문단번호}\" (예: s2p3).\n- intro.mindmap_mermaid, sections[].diagram_mermaid에는 Mermaid 코드만 넣는다(```mermaid 표시 없이). 도식이 필요 없는 섹션은 빈 문자열 \"\".\n- Mermaid 노드 라벨에 괄호·따옴표·콜론을 쓰면 문법 오류가 나기 쉬우니 대괄호 라벨 A[라벨] 안에서는 피한다.\n- quiz는 5문항: 객관식 4문항(choices 4개, answer는 0부터 시작하는 정답 번호) + 단답 1문항(choices는 빈 배열 [], answer는 정답 문자열).\n- quiz[].source_paragraph는 정답 근거가 있는 문단 id.\n- 모든 문자열은 한국어로 쓴다.\n- sections[].diagram_after에는 그 도식이 설명하는 문단의 id를 넣는다(예: \"s1p2\"). 도식이 없으면 빈 문자열 \"\".\n- quiz[].explanation에는 문단 id(s1p1 같은 기호)를 쓰지 마라. 다시 읽을 곳은 섹션 제목으로 말하고(예: \"'Q·K·V 계산' 부분을 다시 읽어 보세요\"), 정확한 문단은 source_paragraph에만 적는다.\n- 본문·용어 정의·요약·회상 질문·퀴즈 문제와 해설을 모두 '~해요'체로 쓴다. '~합니다', '~이다'로 끝내지 않는다.\n- sections[].recall_answer에는 recall_question의 모범 답을 1~2문장으로 쓴다. 화면은 학습자가 [답 보기]를 눌러야 보여 준다.\n- quiz[].explanation은 정답의 근거와 함께, 오답 보기들이 어떤 오해에서 나오는지 짧게 짚는다(원칙 P8). 칭찬 문장은 쓰지 않는다.\n- references는 항상 빈 배열 []로 둔다. 참고문헌 목록은 서버가 요청 블록의 논문으로 채운다.",
   "prompt_sha256": "42fc6d70cb53a0285496dbcd43761d59c114feb5f6cc77fb07499412f1db0f9b",
   "papers": null,
   "llm": {
-    "provider": null,
-    "model": null,
-    "retries": 3,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash",
+    "retries": 0,
     "fallback": false,
-    "fallback_reason": "gemini_unavailable_after_retries",
+    "fallback_reason": null,
     "secondary_failure_reason": null,
-    "elapsed_ms": 47759,
+    "elapsed_ms": 18221,
     "attempts": [
       {
         "provider": "gemini",
         "model": "gemini-3.5-flash",
-        "status_code": 503,
-        "outcome": "retryable_error",
-        "message": "UNAVAILABLE This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+        "status_code": 200,
+        "outcome": "ok",
+        "message": "",
         "wait_before_sec": 0.0
-      },
-      {
-        "provider": "gemini",
-        "model": "gemini-3.5-flash",
-        "status_code": 503,
-        "outcome": "retryable_error",
-        "message": "UNAVAILABLE This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
-        "wait_before_sec": 2.0
-      },
-      {
-        "provider": "gemini",
-        "model": "gemini-3.5-flash",
-        "status_code": 503,
-        "outcome": "retryable_error",
-        "message": "UNAVAILABLE This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
-        "wait_before_sec": 4.0
-      },
-      {
-        "provider": "gemini",
-        "model": "gemini-3.5-flash",
-        "status_code": 503,
-        "outcome": "retryable_error",
-        "message": "UNAVAILABLE This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
-        "wait_before_sec": 8.0
       }
     ],
-    "demo_cached": false
+    "demo_cached": false,
+    "quiz_check": null
   },
-  "material": null,
-  "citations": null,
-  "error": {
-    "code": "LLM_UNAVAILABLE",
-    "message": "LLM 호출 실패(원인 busy): gemini_unavailable_after_retries",
-    "fallback_reason": "gemini_unavailable_after_retries"
+  "material": {
+    "title": "칸트의 정언명령: 절대적 도덕 법칙 이해하기",
+    "intro": {
+      "analogy": "컴퓨터공학과 2학년 수업에서 배우는 객체지향 프로그래밍의 '인터페이스(Interface)'를 떠올려 보세요. 조건이나 상황에 따라 다르게 동작하는 메서드가 아니라, 모든 클래스가 반드시 따라야 하는 강제적 규약처럼 칸트의 정언명령도 상황이나 목적에 상관없이 누구에게나 절대적으로 적용되는 도덕 규칙을 뜻해요.",
+      "mindmap_mermaid": "mindmap\n  root[칸트의 정언명령]\n    개념 및 비교\n      가언명령\n      정언명령\n    제1정식\n      보편성의 원리\n      입법자\n    제2정식\n      인간성의 원리\n      목적 대 수단\n    자율성\n      자율적 주체\n      도덕적 의무"
+    },
+    "terms": [
+      {
+        "term": "정언명령",
+        "definition": "조건 없이 무조건 수행해야 하는 절대적 도덕적 명령을 의미해요."
+      },
+      {
+        "term": "가언명령",
+        "definition": "어떤 목적을 달성하기 위한 수단으로서 적용되는 조건부 명령을 의미해요."
+      },
+      {
+        "term": "보편성의 원리",
+        "definition": "나의 행동 규칙이 모든 사람에게 적용되어도 모순이 없어야 한다는 원칙이에요."
+      },
+      {
+        "term": "인간성의 원리",
+        "definition": "인간을 단순한 수단이 아니라 언제나 목적으로 대해야 한다는 원칙이에요."
+      },
+      {
+        "term": "선의지",
+        "definition": "오직 도덕 법칙을 따르고자 하는 순수한 의도를 의미해요."
+      },
+      {
+        "term": "자율성",
+        "definition": "외부의 압력이 아니라 스스로 만든 도덕 법칙에 따르는 성질을 뜻해요."
+      }
+    ],
+    "sections": [
+      {
+        "id": "s1",
+        "heading": "가언명령과 정언명령의 차이",
+        "paragraphs": [
+          {
+            "id": "s1p1",
+            "text": "칸트는 우리가 따르는 명령을 가언명령과 정언명령 두 가지로 나누어요. 가언명령은 만약 시험에 합격하고 싶다면 공부하라는 것처럼 어떤 목적을 위한 조건부 명령이에요. 반면에 정언명령은 이유나 조건 없이 무조건 따라야 하는 도덕 법칙이에요. 예를 들어 거짓말을 하지 말라는 명령은 이익을 얻기 위해서가 아니라 그 자체로 절대적이라서 정언명령에 해당해요. 시험을 잘 보기 위해 부정행위를 하지 않는 것은 가언명령적 사고이고, 부정행위 자체가 도덕적으로 그르기 때문에 안 하는 것이 정언명령에 따른 행동이에요."
+          }
+        ],
+        "diagram_mermaid": "graph TD\n    A[명령의 종류] --> B[가언명령: 조건부 수단]\n    A --> C[정언명령: 절대적 무조건]",
+        "diagram_after": "s1p1",
+        "recall_question": "가언명령과 정언명령의 가장 큰 차이점은 무엇인가요?",
+        "recall_answer": "가언명령은 특정 목적을 위한 조건부 수단이지만, 정언명령은 조건 없이 무조건 따라야 하는 절대적 법칙이에요.",
+        "summary": "가언명령은 조건부 수단이며, 정언명령은 무조건 따라야 하는 절대적 도덕 법칙이에요."
+      },
+      {
+        "id": "s2",
+        "heading": "정언명령 제1정식: 보편성의 원리",
+        "paragraphs": [
+          {
+            "id": "s2p1",
+            "text": "정언명령의 첫 번째 공식은 당신의 행동 준칙이 보편적 법칙이 되기를 바랄 수 있도록 행동하라는 보편성의 원리예요. 나의 행동 규칙을 모든 사람이 동시에 따라 했을 때 사회가 유지될 수 있는지를 따져보는 규칙이에요. 예제 1로 돈을 갚을 생각 없이 돈을 빌리는 거짓 약속을 살펴볼게요. 모두가 거짓 약속을 한다면 약속이라는 제도 자체가 파괴되므로 모순이 생겨요. 예제 2로 어려움에 처한 사람을 돕지 않는 이기심을 보면, 나중에 자신이 도움을 받아야 할 때 사회적 지원을 받을 수 없게 되어 논리적 모순이 발생해요."
+          }
+        ],
+        "diagram_mermaid": "graph TD\n    A[개인의 준칙] --> B[모든 사람에게 보편화]\n    B --> C{모순 발생 여부}\n    C -- 없음 --> D[도덕적 행동]\n    C -- 있음 --> E[비도덕적 행동]",
+        "diagram_after": "s2p1",
+        "recall_question": "보편성의 원리에서 어떤 행동이 비도덕적인지 판단하는 기준은 무엇인가요?",
+        "recall_answer": "자신의 행동 준칙을 모든 사람이 따라 했을 때 논리적 모순이 발생하거나 제도가 파괴되는지 여부로 판단해요.",
+        "summary": "보편성의 원리는 내 준칙이 보편적 법칙이 되었을 때 모순이 없는지 검증하는 원리예요."
+      },
+      {
+        "id": "s3",
+        "heading": "정언명령 제2정식: 인간성의 원리",
+        "paragraphs": [
+          {
+            "id": "s3p1",
+            "text": "정언명령의 두 번째 공식은 자신과 타인의 인격을 결코 단순한 수단으로만 대하지 말고 항상 목적으로 대하라는 인간성의 원리예요. 첫 번째 예제로 아르바이트생을 단순히 돈으로 노동력을 사기 위한 도구로만 보는 것은 수단으로 대하는 것이에요. 하지만 인격을 존중하고 공정한 대가를 지급하면 목적으로 대하는 것이 돼요. 두 번째 예제로 자신의 목적을 위해 친구를 속여 이용하는 행위는 친구를 도구로 다루는 것이므로 인간성의 원리에 위배돼요. 수단으로 이용할 수는 있지만, 언제나 목적이라는 존엄성을 함께 고려해야 해요."
+          }
+        ],
+        "diagram_mermaid": "graph TD\n    A[타인과의 관계] --> B[단순한 수단: 비도덕적]\n    A --> C[목적 겸 존중: 도덕적]",
+        "diagram_after": "s3p1",
+        "recall_question": "인간성의 원리에서 말하는 수단과 목적의 의미는 무엇인가요?",
+        "recall_answer": "인간을 자신의 이익을 위한 도구(수단)로만 쓰지 말고, 그 자체로 존엄성을 가진 존재(목적)로 존중해야 한다는 뜻이에요.",
+        "summary": "인간성의 원리는 자신과 타인의 인격을 수단이 아닌 목적으로 대하라는 규칙이에요."
+      },
+      {
+        "id": "s4",
+        "heading": "선의지와 자율성",
+        "paragraphs": [
+          {
+            "id": "s4p1",
+            "text": "칸트는 정언명령을 따르는 동기가 순수한 선의지에서 나와야 한다고 강조해요. 칭찬을 받거나 처벌을 피하기 위해서 도덕적 행동을 하는 것은 진정한 도덕이 아니에요. 예제 1로 가게 주인이 손님을 속이지 않는 이유가 소문이 나빠질까 봐라면 이는 가언명령에 따른 것이지만, 정직이 의무이기 때문이라면 선의지에 따른 행동이에요. 예제 2로 타인의 강요나 칭찬이 아니라 스스로 도덕 법칙을 세우고 따르는 마음을 자율성이라고 해요. 외부 자극에 흔들리지 않고 스스로 입법자가 되는 자율적 태도가 도덕의 핵심이에요."
+          }
+        ],
+        "diagram_mermaid": "graph TD\n    A[도덕적 행동의 동기] --> B[외적 이익 및 칭찬: 타율적]\n    A --> C[순수한 의무감 선의지: 자율적]",
+        "diagram_after": "s4p1",
+        "recall_question": "어떤 행동이 도덕적 가치를 가지려면 어떠한 동기에서 시작되어야 하나요?",
+        "recall_answer": "외부의 혜택이나 결과를 바라는 마음이 아닌, 도덕 법칙 자체를 따르고자 하는 순수한 선의지에서 출발해야 해요.",
+        "summary": "도덕적 가치는 외적 결과가 아니라 순수한 선의지와 자율적인 의무감에서 나와요."
+      }
+    ],
+    "quiz": [
+      {
+        "q": "다음 중 칸트가 말하는 정언명령의 예시로 가장 적절한 것은 무엇인가요?",
+        "choices": [
+          "칭찬받기 위해서 거짓말을 하지 않아요.",
+          "시험에 합격하기 위해 밤새워 공부해요.",
+          "인간의 존엄성을 지키기 위해 무조건 정직하게 행동해요.",
+          "손해를 보지 않으려고 약속을 지키려고 노력해요."
+        ],
+        "answer": 2,
+        "explanation": "정언명령은 아무런 조건 없이 무조건 따라야 하는 의무예요. 칭찬, 합격, 손해 방지 등 목적이나 결과를 고려하는 것은 가언명령에 해당하므로 오답이에요. '가언명령과 정언명령의 차이' 부분을 다시 읽어 보세요.",
+        "source_paragraph": "s1p1"
+      },
+      {
+        "q": "정언명령 제1정식인 보편성의 원리에 관한 설명으로 가장 옳지 않은 것은 무엇인가요?",
+        "choices": [
+          "나의 행동 규칙을 모든 사람이 따라 해도 모순이 없어야 해요.",
+          "거짓 약속은 보편화하면 약속 개념 자체가 파괴돼요.",
+          "행동의 도덕성 여부는 그 행동이 가져올 이익의 크기로 결정돼요.",
+          "모든 사람이 동일하게 행동할 수 있는 보편적 법칙인지 검증해요."
+        ],
+        "answer": 2,
+        "explanation": "보편성의 원리는 이익의 크기가 아니라 행동 규칙을 보편화했을 때 모순이 발생하는지로 판단해요. 이익의 크기를 따지는 것은 보편성의 원리를 오해한 결과예요. '정언명령 제1정식: 보편성의 원리' 부분을 다시 읽어 보세요.",
+        "source_paragraph": "s2p1"
+      },
+      {
+        "q": "정언명령 제2정식인 인간성의 원리가 강조하는 바는 무엇인가요?",
+        "choices": [
+          "타인을 나의 목적을 달성하기 위한 수단으로만 활용해요.",
+          "자신과 타인의 인격을 언제나 목적으로 대해야 해요.",
+          "사회적 성과를 위해서라면 타인의 희생을 감수해요.",
+          "자신의 이익을 위해 타인과 타협하는 방법을 배워요."
+        ],
+        "answer": 1,
+        "explanation": "인간성의 원리는 타인을 단순한 도구나 수단으로만 삼지 말고 목적으로 존중하라는 원칙이에요. 타인을 이용하거나 희생시키는 보기는 인격 존중을 오해한 것이므로 오답이에요. '정언명령 제2정식: 인간성의 원리' 부분을 다시 읽어 보세요.",
+        "source_paragraph": "s3p1"
+      },
+      {
+        "q": "칸트 윤리학에서 진정한 도덕적 가치를 결정짓는 핵심 요소는 무엇인가요?",
+        "choices": [
+          "행동으로 인해 발생하는 긍정적인 결과",
+          "타인에게 받게 될 칭찬과 사회적 평판",
+          "순수한 의무감에서 나오는 선의지",
+          "상황에 맞게 처신하는 유연한 태도"
+        ],
+        "answer": 2,
+        "explanation": "칸트는 외적 결과나 칭찬이 아니라 오직 도덕 법칙을 따르고자 하는 순수한 선의지만이 도덕적 가치를 준다고 보았어요. 결과나 평판을 강조하는 것은 타율적 접근이므로 오답이에요. '선의지와 자율성' 부분을 다시 읽어 보세요.",
+        "source_paragraph": "s4p1"
+      },
+      {
+        "q": "외부의 압력이나 목적을 위한 조건 없이, 도덕 법칙 그 자체를 무조건적으로 따르라는 명령을 무엇이라고 하나요?",
+        "choices": [],
+        "answer": "정언명령",
+        "explanation": "조건 없이 무조건 수행해야 하는 절대적 명령은 정언명령이에요. 조건을 달아서 수행하는 가언명령과 헷갈리지 않도록 주의해야 해요. '가언명령과 정언명령의 차이' 부분을 다시 읽어 보세요.",
+        "source_paragraph": "s1p1"
+      }
+    ],
+    "references": []
   },
+  "citations": {
+    "cited": [],
+    "removed": 0
+  },
+  "error": null,
   "raw_output": null,
-  "runs": 1,
+  "runs": 2,
   "gemini_timeout_sec": 180.0,
-  "started_at": "2026-12-03T19:03:19",
-  "finished_at": "2026-12-03T19:04:07"
+  "started_at": "2026-12-04T21:12:24",
+  "finished_at": "2026-12-04T21:12:42"
 }

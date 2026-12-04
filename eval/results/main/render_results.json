@@ -61,5 +61,33 @@
     "s2": true,
     "s3": true,
     "s4": true
+  },
+  "T07_beginner_principled": {
+    "mindmap": true,
+    "s1": true,
+    "s2": true,
+    "s3": true,
+    "s4": true
+  },
+  "T08_beginner_principled": {
+    "mindmap": true,
+    "s1": true,
+    "s2": true,
+    "s3": true,
+    "s4": true
+  },
+  "T09_beginner_principled": {
+    "mindmap": true,
+    "s1": true,
+    "s2": true,
+    "s3": true,
+    "s4": true
+  },
+  "T10_beginner_principled": {
+    "mindmap": true,
+    "s1": true,
+    "s2": true,
+    "s3": true,
+    "s4": true
   }
 }

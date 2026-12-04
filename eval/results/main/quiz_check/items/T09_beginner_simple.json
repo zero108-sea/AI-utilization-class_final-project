@@ -1,0 +1,36 @@
+{
+  "item_id": "T09_beginner_simple",
+  "variant": "simple",
+  "status": "ok",
+  "reason": null,
+  "model": "openai/gpt-oss-120b",
+  "reasoning_effort": "low",
+  "prompt_sha256": "01e7f7e07c2f9a092f0710372e169734bb801fd230847ba778a7d9fddc3f1bbc",
+  "rows": [
+    {
+      "quiz_index": 1,
+      "marked": 1,
+      "solved": 1,
+      "outcome": "match",
+      "negative": false
+    },
+    {
+      "quiz_index": 2,
+      "marked": 1,
+      "solved": 1,
+      "outcome": "match",
+      "negative": false
+    },
+    {
+      "quiz_index": 4,
+      "marked": 1,
+      "solved": 1,
+      "outcome": "match",
+      "negative": false
+    }
+  ],
+  "would_drop": [],
+  "would_flag": [],
+  "elapsed_ms": 401,
+  "checked_at": "2026-12-04T21:19:00"
+}

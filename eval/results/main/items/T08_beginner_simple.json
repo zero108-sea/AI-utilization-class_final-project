@@ -1,0 +1,156 @@
+{
+  "item_id": "T08_beginner_simple",
+  "topic_id": "T08",
+  "topic": "플라톤의 동굴의 비유",
+  "scope": "",
+  "level": "beginner",
+  "variant": "simple",
+  "profile_key": "worker",
+  "domain": "liberal",
+  "status": "ok",
+  "prompt_text": "## [요청]\n플라톤의 동굴의 비유에 대해 입문 수준으로 설명해 줘. 마지막에 이해도 퀴즈 5문항을 내 줘.\n\n## [출력 형식]\n반드시 아래 JSON 객체 하나만 출력하라. JSON 앞뒤에 설명 문장이나 ``` 코드블록을 붙이지 마라.\n{\"title\": \"...\",\n \"sections\": [{\"id\": \"s1\", \"heading\": \"...\", \"paragraphs\": [{\"id\": \"s1p1\", \"text\": \"...\"}]}],\n \"quiz\": [{\"q\": \"...\", \"choices\": [\"...\"], \"answer\": 0, \"explanation\": \"...\", \"source_paragraph\": \"s1p1\"}]}\n규칙:\n- sections[].id는 \"s1\", \"s2\"… 순서대로, paragraphs[].id는 \"s{섹션번호}p{문단번호}\" (예: s2p3).\n- 객관식은 choices에 보기를 넣고 answer는 0부터 시작하는 정답 번호. 단답은 choices를 빈 배열 [], answer는 정답 문자열.\n- quiz[].source_paragraph는 정답 근거가 있는 문단 id.\n- 모든 문자열은 한국어로 쓴다.",
+  "prompt_sha256": "e146d4ab5cd548345a419cc5a9fc6e4515fe64a153cb644ed096eb1eb89d1812",
+  "papers": null,
+  "llm": {
+    "provider": "gemini",
+    "model": "gemini-3.5-flash",
+    "retries": 0,
+    "fallback": false,
+    "fallback_reason": null,
+    "secondary_failure_reason": null,
+    "elapsed_ms": 6833,
+    "attempts": [
+      {
+        "provider": "gemini",
+        "model": "gemini-3.5-flash",
+        "status_code": 200,
+        "outcome": "ok",
+        "message": "",
+        "wait_before_sec": 0.0
+      }
+    ],
+    "demo_cached": false,
+    "quiz_check": null
+  },
+  "material": {
+    "title": "플라톤의 동굴의 비유 입문",
+    "sections": [
+      {
+        "id": "s1",
+        "heading": "동굴의 비유란 무엇인가?",
+        "paragraphs": [
+          {
+            "id": "s1p1",
+            "text": "플라톤의 '동굴의 비유'는 그의 저서 《국가》에 등장하는 유명한 철학적 비유입니다. 이 비유는 인간이 인식하는 현실과 진정한 진리(이데아) 사이의 관계를 설명하기 위해 만들어졌습니다."
+          }
+        ]
+      },
+      {
+        "id": "s2",
+        "heading": "동굴 속 죄수들의 상황",
+        "paragraphs": [
+          {
+            "id": "s2p1",
+            "text": "태어날 때부터 지하 동굴에 갇혀 다리와 목이 묶인 죄수들이 있습니다. 이들은 앞쪽 벽면만을 바라볼 수 있으며, 뒤쪽에서는 횃불이 빛을 비추고 있습니다."
+          },
+          {
+            "id": "s2p2",
+            "text": "횃불과 죄수들 사이로 사람들이 여러 가지 물건을 들고 지나가면, 죄수들은 벽면에 비친 그림자만을 보게 됩니다. 죄수들은 이 그림자가 세상의 전부이자 진짜 실체라고 믿으며 살아갑니다."
+          }
+        ]
+      },
+      {
+        "id": "s3",
+        "heading": "동굴 밖으로의 탈출과 깨달음",
+        "paragraphs": [
+          {
+            "id": "s3p1",
+            "text": "어느 날 한 죄수가 사슬에서 풀려나 동굴 밖으로 나가게 됩니다. 처음에는 눈부신 햇빛 때문에 눈이 부시고 고통스럽지만, 시간이 지나면서 진짜 나무, 꽃, 그리고 태양을 보게 됩니다."
+          },
+          {
+            "id": "s3p2",
+            "text": "탈출한 죄수는 자신이 동굴 안에서 보았던 그림자가 진짜가 아니라 단지 실물의 옅은 그림자에 불과했다는 사실을 깨닫게 됩니다."
+          }
+        ]
+      },
+      {
+        "id": "s4",
+        "heading": "비유가 주는 철학적 메시지",
+        "paragraphs": [
+          {
+            "id": "s4p1",
+            "text": "플라톤은 동굴 속 그림자를 우리가 감각으로 느끼는 불완전한 '현실 세계'에 비유했고, 동굴 밖의 진짜 사물들과 태양을 변하지 않는 진정한 진리인 '이데아 세계'에 비유했습니다."
+          },
+          {
+            "id": "s4p2",
+            "text": "또한, 동굴을 벗어나 진리를 깨닫고 다시 동굴로 돌아와 다른 사람들을 이끌고자 하는 탈출한 죄수를 '철학자'로 보았습니다."
+          }
+        ]
+      }
+    ],
+    "quiz": [
+      {
+        "q": "플라톤의 '동굴의 비유'가 등장하는 저서의 이름은 무엇인가요?",
+        "choices": [
+          "국가",
+          "향연",
+          "소크라테스의 변명",
+          "파이돈"
+        ],
+        "answer": 0,
+        "explanation": "동굴의 비유는 플라톤의 저서 《국가》에 등장합니다.",
+        "source_paragraph": "s1p1"
+      },
+      {
+        "q": "동굴 속 죄수들이 진짜 실체라고 믿었던 것은 무엇인가요?",
+        "choices": [
+          "태양",
+          "횃불",
+          "벽면에 비친 그림자",
+          "진짜 나무와 꽃"
+        ],
+        "answer": 2,
+        "explanation": "죄수들은 횃불에 의해 벽면에 비친 그림자를 세상의 전부이자 진짜 실체라고 믿었습니다.",
+        "source_paragraph": "s2p2"
+      },
+      {
+        "q": "동굴 밖으로 탈출한 죄수가 처음 햇빛을 보았을 때 느낀 감각적 고통 이후 깨달은 진정한 세계를 플라톤은 무엇이라고 불렀나요?",
+        "choices": [],
+        "answer": "이데아",
+        "explanation": "플라톤은 동굴 밖의 진짜 사물과 태양이 있는 진정한 진리의 세계를 '이데아 세계'라고 불렀습니다.",
+        "source_paragraph": "s4p1"
+      },
+      {
+        "q": "플라톤은 동굴을 벗어나 진리를 깨닫고 다른 사람들을 이끄는 사람을 누구에 비유했나요?",
+        "choices": [
+          "정치인",
+          "철학자",
+          "예술가",
+          "상인"
+        ],
+        "answer": 1,
+        "explanation": "플라톤은 진리를 깨닫고 다른 사람들을 이끌고자 하는 사람을 '철학자'에 비유했습니다.",
+        "source_paragraph": "s4p2"
+      },
+      {
+        "q": "동굴의 비유에서 '동굴 속 그림자'가 상징하는 것은 무엇인가요?",
+        "choices": [
+          "완벽하고 변하지 않는 진리",
+          "인간이 감각으로 느끼는 불완전한 현실 세계",
+          "우주와 자연의 근원적인 법칙",
+          "철학자가 지녀야 할 도덕적 의무"
+        ],
+        "answer": 1,
+        "explanation": "플라톤은 동굴 속 그림자를 우리가 감각으로 느끼는 불완전한 현실 세계에 비유했습니다.",
+        "source_paragraph": "s4p1"
+      }
+    ]
+  },
+  "citations": null,
+  "error": null,
+  "raw_output": null,
+  "runs": 1,
+  "gemini_timeout_sec": 180.0,
+  "started_at": "2026-12-04T21:12:57",
+  "finished_at": "2026-12-04T21:13:04"
+}
