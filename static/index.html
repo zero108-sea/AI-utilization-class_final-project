@@ -53,29 +53,16 @@
           <label for="major">전공 또는 직무 <span class="req">필수</span></label>
           <input id="major" name="major" type="text" maxlength="50" placeholder="예: 컴퓨터공학과 3학년, 백엔드 개발자 3년차"
             autocomplete="off" required>
-          <p class="hint">도입 비유를 이 분야와 연결해서 써요. 50자까지 쓸 수 있어요.</p>
           <p id="major-error" class="field-error" hidden></p>
         </div>
 
+        <!-- 6단계: 수준·목적은 S1에서 빼고 S2(자료 만들기)에서 주제마다 골라요 (설계 D6-10) -->
+
         <fieldset class="field">
-          <legend>이 분야 수준 <span class="req">필수</span></legend>
-          <div class="chips" id="level-options" role="radiogroup" aria-label="이 분야 수준"></div>
-          <p id="level-error" class="field-error" hidden></p>
+          <legend>선호 형식</legend>
+          <div class="chips" id="preferred_format-options" role="radiogroup" aria-label="선호 형식"></div>
+          <p id="preferred_format-error" class="field-error" hidden></p>
         </fieldset>
-
-        <div class="row">
-          <fieldset class="field">
-            <legend>목적</legend>
-            <div class="chips" id="goal-options" role="radiogroup" aria-label="목적"></div>
-            <p id="goal-error" class="field-error" hidden></p>
-          </fieldset>
-
-          <fieldset class="field">
-            <legend>선호 형식</legend>
-            <div class="chips" id="preferred_format-options" role="radiogroup" aria-label="선호 형식"></div>
-            <p id="preferred_format-error" class="field-error" hidden></p>
-          </fieldset>
-        </div>
 
         <div class="field">
           <label for="daily_minutes">하루 학습 시간<span class="sr-only"> (분 단위)</span></label>
@@ -85,6 +72,26 @@
             <span class="inline-unit" aria-hidden="true">분</span>
           </div>
           <p id="daily_minutes-error" class="field-error" hidden></p>
+        </div>
+
+        <!-- S1-1 나이·성별 (7단계 D7-1, 둘 다 선택. 비우면 null로 보냄) -->
+        <div class="row">
+          <div class="field">
+            <label for="age">나이 <span class="opt">(선택)</span><span class="sr-only"> (세)</span></label>
+            <div class="inline-input">
+              <input id="age" name="age" type="number" min="10" max="100" step="1" inputmode="numeric"
+                aria-describedby="age-hint">
+              <span class="inline-unit" aria-hidden="true">세</span>
+            </div>
+            <p id="age-error" class="field-error" hidden></p>
+          </div>
+
+          <fieldset class="field">
+            <legend>성별 <span class="opt">(선택)</span></legend>
+            <div class="chips" id="gender-options" role="radiogroup" aria-label="성별 (선택)"
+              aria-describedby="gender-hint"></div>
+            <p id="gender-error" class="field-error" hidden></p>
+          </fieldset>
         </div>
 
         <!-- S1-2 저장 버튼 줄: 왼쪽 저장 상태, 오른쪽 끝 버튼 (S2 하단 버튼 줄과 같은 .create-bar) -->
@@ -145,6 +152,22 @@
           <p id="scope-error" class="field-error" hidden></p>
         </div>
 
+        <!-- S2-1 이 주제에서 내 수준(필수)·목적(선택) (6단계 D6-10, 칩은 create.js renderChoice()가 labels로 그림) -->
+        <div class="row">
+          <fieldset class="field">
+            <legend>이 주제에서 내 수준 <span class="req">필수</span></legend>
+            <div class="chips" id="level-options" role="radiogroup" aria-label="이 주제에서 내 수준"
+              aria-describedby="level-hint"></div>
+            <p id="level-error" class="field-error" hidden></p>
+          </fieldset>
+
+          <fieldset class="field">
+            <legend>목적</legend>
+            <div class="chips" id="goal-options" role="radiogroup" aria-label="목적"></div>
+            <p id="goal-error" class="field-error" hidden></p>
+          </fieldset>
+        </div>
+
         <div class="row">
           <fieldset class="field">
             <legend>분량</legend>
@@ -174,7 +197,8 @@
 
         <!-- 하단 버튼 줄: 왼쪽 S2-2 프롬프트 펼쳐보기, 오른쪽 예상 시간 + S2-3 만들기 버튼 -->
         <div class="create-bar">
-          <button id="btn-preview" type="button" class="btn btn-ghost" aria-expanded="false" aria-controls="prompt-box">프롬프트 펼쳐보기</button>
+          <button id="btn-preview" type="button" class="btn btn-ghost" aria-expanded="false"
+            aria-controls="prompt-box">프롬프트 펼쳐보기</button>
           <div class="create-bar-end">
             <span class="hint" id="create-time-hint">보통 20~40초 걸려요</span>
             <button id="btn-create" type="submit" class="btn btn-primary">자료 만들기</button>
@@ -262,6 +286,8 @@
         <header id="material-header" class="material-header"></header>
         <!-- S4 → S3 "관련 문단 보기"로 왔을 때: 퀴즈로 돌아가기 줄 (4단계 설계 8.3 ⑥) -->
         <div id="quiz-return" class="quiz-return" role="region" aria-label="풀던 퀴즈" hidden></div>
+        <!-- S3-1 아래: 재구성 진행·오류 상자 (7단계 D7-42, reader.js startRestructure()) -->
+        <div id="restructure-status" class="status restructure-status" role="status" aria-live="polite" hidden></div>
         <p id="diagram-notice" class="notice notice-small" hidden>도식을 불러오지 못해 글만 보여 드려요.</p>
 
         <!-- S3-2 목차 (900px 미만: 상단 드롭다운) -->
@@ -286,8 +312,17 @@
               <button type="button" class="ask-btn" data-tag="example">예를 들면?</button>
               <button type="button" class="ask-btn" data-tag="easier">더 쉽게</button>
               <button type="button" class="ask-btn" data-tag="term">용어 뜻</button>
+              <!-- S3-6 형광펜 (7단계 D7-11, AI 요청 아님. Highlight API 없는 브라우저면 숨김) -->
+              <button type="button" class="ask-btn ask-btn-hl" data-tag="highlight">형광펜</button>
             </div>
             <p id="ask-popup-note" class="popup-note" hidden></p>
+          </div>
+
+          <!-- S3-6 형광펜 지우기 팝업 (칠한 곳을 선택 없이 누르면 뜸, 7단계 D7-12) -->
+          <div id="hl-popup" class="ask-popup hl-popup" role="toolbar" aria-label="형광펜" hidden>
+            <div class="ask-popup-buttons">
+              <button type="button" class="ask-btn" id="hl-popup-del">형광펜 지우기</button>
+            </div>
           </div>
 
           <!-- S3-8 질문과 답 패널 (900px 미만은 하단 시트, 기본 접힘) -->
@@ -304,6 +339,11 @@
               <p id="qa-empty" class="empty qa-empty"></p>
               <!-- 질문 카드 (최신이 위) -->
               <ol id="qa-list" class="qa-list" aria-live="polite"></ol>
+
+              <!-- S3-8 형광펜 목록 (7단계 Q7-3: 키보드·좁은 화면에서도 지울 수 있게) -->
+              <h3 class="qa-sub">형광펜 <span id="hl-count" class="badge badge-small">0</span></h3>
+              <ul id="hl-list" class="edit-list hl-list"></ul>
+              <p id="hl-empty" class="empty qa-empty">본문 글을 드래그해서 [형광펜]을 누르면 여기에 모여요.</p>
 
               <!-- S3-9 고쳐 쓴 문단 기록 -->
               <h3 class="qa-sub">고쳐 쓴 문단</h3>
@@ -387,17 +427,20 @@
         <button id="btn-library-reload" type="button" class="btn">다시 불러오기</button>
       </div>
 
-      <!-- S5-1 필터: 복습 필요만 보기 (review_count > 0, 브라우저 쪽에서만 거름) -->
+      <!-- S5-1 필터: 복습 필요만 보기 (review_count > 0) · 북마크만 보기 (7단계 D7-17, 둘 다 켜면 AND, 브라우저 쪽에서만 거름) -->
       <div id="library-tools" class="library-tools" hidden>
         <p id="library-filter-status" class="hint" role="status"></p>
-        <label class="library-filter"><input id="review-only" type="checkbox" autocomplete="off"> 복습 필요만 보기</label>
+        <div class="library-filters">
+          <label class="library-filter"><input id="review-only" type="checkbox" autocomplete="off"> 복습 필요만 보기</label>
+          <label class="library-filter"><input id="bookmark-only" type="checkbox" autocomplete="off"> 북마크만 보기</label>
+        </div>
       </div>
 
       <!-- S5-2 자료 카드 목록 -->
       <ul id="material-list" class="material-list"></ul>
 
       <div id="library-filter-empty" class="empty-box" hidden>
-        <p>지금 복습이 필요한 자료가 없어요. "복습 필요만 보기"를 끄면 전체 자료가 보여요.</p>
+        <p>조건에 맞는 자료가 없어요. 필터를 끄면 전체 자료가 보여요.</p>
       </div>
 
       <div id="library-empty" class="empty-box" hidden>

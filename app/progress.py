@@ -46,6 +46,14 @@ KIND_TEXT: dict[str, dict[str, str]] = {
     "rewrite": {"starting": "고쳐 쓸 준비를 하고 있어요",
                 "calling": "{who}({model})로 문단을 쉽게 고쳐 쓰고 있어요",
                 "saving": "고친 문단을 저장하고 있어요", "done": "고쳐 썼어요"},
+    # 7단계 (7단계 설계 8절)
+    "apply_term": {"starting": "용어 뜻을 넣을 준비를 하고 있어요",
+                   "calling": "{who}({model})로 문단에 용어 뜻을 넣고 있어요",
+                   "saving": "고친 문단을 저장하고 있어요", "done": "용어 뜻을 넣었어요"},
+    "restructure": {"starting": "재구성을 준비하고 있어요",
+                    "calling": "{who}({model})로 자료를 다시 짜고 있어요",
+                    "checking_quiz": "퀴즈 정답을 다시 풀어 확인하고 있어요",
+                    "saving": "새 자료를 저장하고 예전 자료를 지우고 있어요", "done": "재구성했어요"},
 }
 
 
@@ -140,7 +148,8 @@ class ProgressStore:
 
     # -- 공개 -----------------------------------------------------------------
     def start(self, job_id: str, now_ms: int | None = None, *,
-              kind: Literal["material", "ask", "rewrite"] = "material") -> None:
+              kind: Literal["material", "ask", "rewrite", "apply_term", "restructure"] = "material"
+              ) -> None:
         now = self._clock_ms() if now_ms is None else now_ms
         with self._lock:
             self._cleanup(now)

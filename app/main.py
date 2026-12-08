@@ -2,7 +2,9 @@
 3단계: 드래그 질문 /ask, 쉽게 고쳐 쓰기 /rewrite, 되돌리기 /revert,
 4단계: 관련 논문(OpenAlex) 검색·인용 마무리, 퀴즈 결과 /quiz-result, 약점 개념 단위 묶기,
 5단계: 데모 모드 GET /api/demo, 캐시가 맞으면 미리보기·생성이 LLM·OpenAlex 없이 캐시 자료를 씀,
-      생성 뒤 저장 전에 퀴즈 정답 검산 _check_quiz()).
+      생성 뒤 저장 전에 퀴즈 정답 검산 _check_quiz(),
+7단계: 나이·성별, 형광펜 /highlights, 북마크 /bookmark, 용어 뜻 반영 /apply-term, 직접 편집 /edit,
+      재구성 /restructure).
 
 실행: uvicorn app.main:app --reload  →  http://127.0.0.1:8000/
 주의: --workers 옵션을 쓰지 않는다(진행 상태가 프로세스 메모리에 있어 폴링이 다른 프로세스로 가면 404).
@@ -22,22 +24,32 @@ from fastapi.staticfiles import StaticFiles
 
 from app import concepts, demo, export, llm, papers, prompts, quiz, quiz_check
 from app.config import DEMO_CACHE_DIR, DEMO_STAGE_DELAY_SEC, STATIC_DIR, get_settings, settings_for
-from app.db import AttemptModeMismatch, AttemptNotFound, Database, MaterialLoadError
+from app.db import AttemptModeMismatch, AttemptNotFound, Database, HighlightStale, MaterialLoadError
 from app.demo import DemoCache
 from app.papers import PaperFinder
 from app.progress import JobConflictError, ProgressStore
 from app.schemas import (
+    ApplyTermRequest,
+    ApplyTermResponse,
     AskRequest,
     AskResponse,
+    BookmarkRequest,
+    BookmarkResponse,
     BuiltPrompt,
     CreateMaterialRequest,
     CreateMaterialResponse,
     DemoCacheFile,
     DemoInfo,
     ErrorDetail,
+    GenerateRequest,
+    HighlightCreate,
+    HighlightCreateResponse,
     JobStatus,
+    LastChoice,
     LearnerProfile,
     LLMMeta,
+    ManualEditRequest,
+    ManualEditResponse,
     Material,
     MaterialDetail,
     MaterialList,
@@ -46,10 +58,13 @@ from app.schemas import (
     MaterialSummary,
     PaperSearchInfo,
     ProfileResponse,
+    ProfileUpdate,
     PromptPreviewResponse,
     QuizCheckInfo,
     QuizResultRequest,
     QuizResultResponse,
+    RestructureRequest,
+    RestructureResponse,
     RevertRequest,
     RevertResponse,
     RewriteRequest,
@@ -58,6 +73,7 @@ from app.schemas import (
     WeaknessOut,
     WeaknessPatch,
     make_rewrite_validator,
+    make_term_insert_validator,
     parse_ask_answer,
     parse_material,
 )
@@ -122,6 +138,31 @@ MSG_ATTEMPT_NOT_FOUND = "퀴즈 기록을 찾을 수 없어요. 퀴즈를 처음
 MSG_ATTEMPT_MODE_MISMATCH = "다른 퀴즈 기록에 답을 넣으려고 했어요. 퀴즈를 다시 열어 주세요."
 MSG_SAVE_FAILED_QUIZ = "채점은 했지만 결과를 저장하지 못했어요. 다시 시도해 주세요."
 PAPERS_NOTE_FAILED = "논문을 찾지 못해 인용 없이 만들어요"
+
+# 7단계 문구 (7단계 설계 3절·8절)
+MSG_TERM_BY_CAUSE: dict[str, str] = {
+    **MSG_REWRITE_BY_CAUSE,
+    "unknown": "AI가 용어 뜻을 넣지 못했어요. 같은 일이 반복되면 서버 콘솔 로그를 확인해 주세요.",
+}
+MSG_TERM_INVALID = ("AI가 용어 뜻을 넣은 글이 형식에 맞지 않거나 원문 내용을 지키지 않았어요. "
+                    "다시 시도해 주세요.")
+_KEEP = " 지금 자료는 그대로 있어요."
+MSG_RESTRUCTURE_BY_CAUSE: dict[str, str] = {
+    **{k: v + _KEEP for k, v in MSG_BY_CAUSE.items()},
+    # 재구성에는 분량 선택이 없으므로 '짧게로 줄여' 대신 다시 시도만 안내
+    "timeout": "AI가 제시간에 답하지 않았어요. 지금 자료는 그대로 있어요. 잠시 뒤 다시 시도해 주세요.",
+}
+MSG_RESTRUCTURE_INVALID = "AI가 형식에 맞지 않는 자료를 보냈어요. 지금 자료는 그대로 있어요. 다시 시도해 주세요."
+MSG_RESTRUCTURE_RUNNING = "이 자료를 이미 재구성하고 있어요. 끝날 때까지 기다려 주세요."
+MSG_INPUT_TOO_LONG = "자료가 너무 길어 재구성할 수 없어요."
+MSG_HIGHLIGHT_STALE = "글이 바뀌어 칠하지 못했어요. 화면을 새로 고친 뒤 다시 골라 주세요."
+MSG_NOT_FOUND_HIGHLIGHT = "형광펜을 찾을 수 없어요. 이미 지워졌을 수 있어요."
+MSG_QUESTION_NOT_FOUND = "그 질문 기록을 찾을 수 없어요."
+MSG_QUESTION_NOT_TERM = "용어 뜻 답만 본문에 넣을 수 있어요."
+MSG_SAVE_FAILED_EDIT = "고친 글을 저장하지 못했어요. 다시 시도해 주세요."
+MSG_SAVE_FAILED_HIGHLIGHT = "형광펜을 저장하지 못했어요. 다시 시도해 주세요."
+MSG_SAVE_FAILED_BOOKMARK = "북마크를 저장하지 못했어요. 다시 시도해 주세요."
+MSG_SAVE_FAILED_RESTRUCTURE = "새 자료를 저장하지 못했어요. 지금 자료는 그대로 있어요."
 
 
 def papers_note(info: PaperSearchInfo) -> str:
@@ -210,6 +251,14 @@ def get_learner_context(db: Database) -> tuple[LearnerProfile, list[Weakness]]:
     return found[0], db.list_open_weaknesses()
 
 
+def effective_profile(profile: LearnerProfile, req: GenerateRequest) -> LearnerProfile:
+    """6단계 D6-3: 유효 프로필 = DB 프로필 사본에 요청 level·goal을 덮어쓴 것.
+
+    미리보기·생성이 이 함수 하나만 거친다(미리보기 == 생성). DB 프로필은 바꾸지 않는다.
+    """
+    return profile.model_copy(update={"level": req.level, "goal": req.goal})
+
+
 def _weakness_out(weaknesses: list[Weakness]) -> list[WeaknessOut]:
     """미해결 약점 → 개념 단위 한 줄씩(D4-6). in_prompt는 학습자 블록에 들어가는 줄이면 True."""
     in_prompt = {w.id for w in prompts.select_weaknesses(weaknesses)}
@@ -233,11 +282,13 @@ def _profile_response(db: Database) -> ProfileResponse:
     found = db.get_profile()
     if found is None:
         return ProfileResponse(exists=False, profile=None, updated_at=None, weaknesses=[],
-                               labels=prompts.LABELS)
+                               labels=prompts.profile_labels())
     profile, updated_at = found
+    # 6단계 D6-5: 자료가 0개면 profile.level은 자리값일 수 있어 S2에 미선택(None)으로 보낸다
+    last_choice = LastChoice(level=profile.level if db.has_materials() else None, goal=profile.goal)
     return ProfileResponse(exists=True, profile=profile, updated_at=updated_at,
                            weaknesses=_weakness_out(db.list_open_weaknesses()),
-                           labels=prompts.LABELS)
+                           labels=prompts.profile_labels(), last_choice=last_choice)
 
 
 def _load_detail(db: Database, mid: int) -> MaterialDetail:
@@ -260,7 +311,8 @@ def get_profile(db: Database = Depends(get_db)) -> ProfileResponse:
 
 
 @app.put("/api/profile", response_model=ProfileResponse)
-def put_profile(p: LearnerProfile, db: Database = Depends(get_db)) -> ProfileResponse:
+def put_profile(p: ProfileUpdate, db: Database = Depends(get_db)) -> ProfileResponse:
+    """6단계 D6-8: level·goal은 선택. 빠지면(null 포함) 기존 값 유지, 처음이면 자리값."""
     db.save_profile(p)
     return _profile_response(db)
 
@@ -318,10 +370,11 @@ def demo_info(cache: DemoCache | None = Depends(get_demo_cache)) -> DemoInfo:
 
 
 @app.post("/api/prompt/preview", response_model=PromptPreviewResponse)
-def preview_prompt(req: MaterialRequest, db: Database = Depends(get_db),
+def preview_prompt(req: GenerateRequest, db: Database = Depends(get_db),
                    finder: PaperFinder = Depends(get_paper_finder),
                    cache: DemoCache | None = Depends(get_demo_cache)) -> PromptPreviewResponse:
     profile, weaknesses = get_learner_context(db)  # 데모여도 프로필은 필요(D5-11)
+    profile = effective_profile(profile, req)  # 6단계: 요청 level·goal (생성과 같은 함수). DB 갱신 없음
     found = _demo_match(req, profile, cache)
     if found is not None:
         slug, hit = found
@@ -382,7 +435,9 @@ def _save_demo(req: CreateMaterialRequest, slug: str, hit: DemoCacheFile, db: Da
     meta = hit.llm.model_copy(update={"demo_cached": True})
     built = BuiltPrompt(blocks=hit.prompt_blocks, full_text=hit.prompt_text)
     try:
-        mid, created_at = db.save_material(req, hit.profile, hit.material, meta, built)
+        # 6단계 D6-4·D6-7: 스냅샷·materials.level은 캐시 프로필, 마지막 선택은 요청 값으로 갱신
+        mid, created_at = db.save_material(req, hit.profile, hit.material, meta, built,
+                                           last_choice=(req.level, req.goal))
     except sqlite3.Error:
         logger.exception("데모 캐시 자료 저장 실패 slug=%s", slug)
         raise _error(500, "SAVE_FAILED", MSG_SAVE_FAILED, meta=meta)
@@ -398,6 +453,7 @@ def _generate_and_save(req: CreateMaterialRequest, gen: Callable, db: Database,
                        cache: DemoCache | None = None,
                        checker: Callable | None = None) -> CreateMaterialResponse:
     profile, weaknesses = get_learner_context(db)  # 미리보기와 같은 함수 (프로필 없으면 409, 검색 전)
+    profile = effective_profile(profile, req)  # 6단계: 미리보기와 같은 함수 (요청 level·goal)
 
     found = _demo_match(req, profile, cache)  # 미리보기와 같은 함수
     if found is not None:
@@ -443,7 +499,9 @@ def _generate_and_save(req: CreateMaterialRequest, gen: Callable, db: Database,
     if job_id:
         store.set_stage(job_id, "saving")
     try:
-        mid, created_at = db.save_material(req, profile, material, meta, built)
+        # 6단계 D6-4: 자료 INSERT와 profile.level·goal 갱신을 한 트랜잭션으로
+        mid, created_at = db.save_material(req, profile, material, meta, built,
+                                           last_choice=(req.level, req.goal))
     except sqlite3.Error:
         # 본문·프롬프트·키는 로그에 남기지 않는다
         logger.exception("자료 저장 실패 title=%r model=%s", material.title, meta.model)
@@ -529,8 +587,11 @@ def _find_paragraph(detail: MaterialDetail, pid: str) -> ParagraphContext:
 
 
 def _learner_for(detail: MaterialDetail) -> LearnerProfile:
-    """/ask·/rewrite의 학습자 = 자료 생성 당시 프로필 스냅샷 (D3-5). 그래서 409 PROFILE_REQUIRED 없음."""
-    return detail.profile
+    """/ask·/rewrite의 학습자 = 자료 생성 당시 프로필 스냅샷 (D3-5). 그래서 409 PROFILE_REQUIRED 없음.
+
+    6단계 D6-6: 수준은 materials.level 칸을 기준으로 한다(예전 자료는 스냅샷과 같은 값).
+    """
+    return detail.profile.model_copy(update={"level": detail.level})
 
 
 def _run_job(kind: str, job_id: str | None, store: ProgressStore,
@@ -641,15 +702,17 @@ def rewrite_paragraph(
         if req.job_id:
             store.set_stage(req.job_id, "saving")
         try:
-            edit = db.add_paragraph_edit(mid, req.paragraph_id, ctx.current_text, out.text,
-                                         req.selected_text, meta, built.full_text,
-                                         original_text=ctx.original_text)
+            # 7단계: 고침 INSERT와 형광펜 다시 찾기를 한 트랜잭션으로 (D7-10)
+            saved = db.save_paragraph_edit(mid, req.paragraph_id, ctx.current_text, out.text,
+                                           req.selected_text, meta, built.full_text,
+                                           original_text=ctx.original_text, kind="easier")
         except sqlite3.Error:
             logger.exception("고친 문단 저장 실패 material=%s pid=%s", mid, req.paragraph_id)
             raise _error(500, "SAVE_FAILED", MSG_SAVE_FAILED_REWRITE, meta=meta)
         return RewriteResponse(paragraph_id=req.paragraph_id, text=out.text,
                                original_text=ctx.original_text, previous_text=ctx.current_text,
-                               edit=edit, llm=meta), mid
+                               edit=saved.edit, llm=meta, highlights=saved.highlights,
+                               highlights_removed=saved.highlights_removed), mid
 
     return _run_job("rewrite", req.job_id, store, work)
 
@@ -660,11 +723,219 @@ def revert_paragraph(mid: int, req: RevertRequest, db: Database = Depends(get_db
     detail = _load_detail(db, mid)
     ctx = _find_paragraph(detail, req.paragraph_id)
     try:
-        n = db.revert_paragraph(mid, req.paragraph_id)
+        # 7단계: 형광펜을 지금 글 → 처음 원문으로 같은 트랜잭션에서 다시 찾는다
+        res = db.revert_paragraph_full(mid, req.paragraph_id, current_text=ctx.current_text,
+                                       original_text=ctx.original_text)
     except sqlite3.Error:
         logger.exception("되돌리기 실패 material=%s pid=%s", mid, req.paragraph_id)
         raise _error(500, "SAVE_FAILED", MSG_REVERT_FAILED)
-    return RevertResponse(paragraph_id=req.paragraph_id, text=ctx.original_text, reverted_count=n)
+    return RevertResponse(paragraph_id=req.paragraph_id, text=ctx.original_text, reverted_count=res.n,
+                          highlights=res.highlights, highlights_removed=res.highlights_removed)
+
+
+# ---------------------------------------------------------------------------
+# 7단계: 북마크·형광펜·용어 뜻 반영·직접 편집·재구성 (7단계 설계 3절)
+# ---------------------------------------------------------------------------
+@app.put("/api/materials/{mid}/bookmark", response_model=BookmarkResponse)
+def set_bookmark(mid: int, body: BookmarkRequest, db: Database = Depends(get_db)) -> BookmarkResponse:
+    """북마크 켜기/끄기(멱등). updated_at·목록 순서는 바꾸지 않는다(D7-15·D7-18)."""
+    try:
+        found = db.set_bookmark(mid, body.bookmarked)
+    except sqlite3.Error:
+        logger.exception("북마크 저장 실패 material=%s", mid)
+        raise _error(500, "SAVE_FAILED", MSG_SAVE_FAILED_BOOKMARK)
+    if not found:
+        raise _error(404, "NOT_FOUND", MSG_NOT_FOUND_MATERIAL)
+    return BookmarkResponse(id=mid, bookmarked=body.bookmarked)
+
+
+@app.post("/api/materials/{mid}/highlights", response_model=HighlightCreateResponse, status_code=201)
+def add_highlight(mid: int, req: HighlightCreate, db: Database = Depends(get_db)) -> HighlightCreateResponse:
+    """형광펜 칠하기: 지금 문단 글에서 글을 찾아(start는 힌트) 겹치는 형광펜과 합쳐 저장 (D7-7·D7-9)."""
+    detail = _load_detail(db, mid)
+    ctx = _find_paragraph(detail, req.paragraph_id)
+    try:
+        record, items, merged = db.add_highlight(mid, req.paragraph_id, ctx.current_text, req.text, req.start)
+    except HighlightStale:
+        raise _error(409, "HIGHLIGHT_STALE", MSG_HIGHLIGHT_STALE)
+    except sqlite3.Error:
+        logger.exception("형광펜 저장 실패 material=%s pid=%s", mid, req.paragraph_id)
+        raise _error(500, "SAVE_FAILED", MSG_SAVE_FAILED_HIGHLIGHT)
+    return HighlightCreateResponse(highlight=record, paragraph_id=req.paragraph_id, highlights=items,
+                                   merged=merged)
+
+
+@app.delete("/api/materials/{mid}/highlights/{hid}", status_code=204)
+def delete_highlight(mid: int, hid: int, db: Database = Depends(get_db)) -> Response:
+    try:
+        found = db.delete_highlight(mid, hid)
+    except sqlite3.Error:
+        logger.exception("형광펜 지우기 실패 material=%s hid=%s", mid, hid)
+        raise _error(500, "SAVE_FAILED", MSG_SAVE_FAILED_HIGHLIGHT)
+    if not found:
+        raise _error(404, "NOT_FOUND", MSG_NOT_FOUND_HIGHLIGHT)
+    return Response(status_code=204)
+
+
+@app.post("/api/materials/{mid}/apply-term", response_model=ApplyTermResponse)
+def apply_term(
+    mid: int,
+    req: ApplyTermRequest,
+    gen: Callable = Depends(get_generator),
+    db: Database = Depends(get_db),
+    store: ProgressStore = Depends(get_progress),
+) -> ApplyTermResponse:
+    """용어 뜻 답 카드 → 본문 문단에 반영. "더 쉽게"와 같은 LLM 규칙(Gemini 2·4·8초 → Groq, 30초).
+
+    약점은 기록하지 않는다. 고침은 kind="term", question_id와 함께 저장(D7-20~D7-25).
+    """
+
+    def work() -> tuple[ApplyTermResponse, int]:
+        detail = _load_detail(db, mid)
+        q = db.get_question(mid, req.question_id)
+        if q is None:
+            raise _error(404, "QUESTION_NOT_FOUND", MSG_QUESTION_NOT_FOUND)
+        if q.tag != "term":
+            raise _error(409, "QUESTION_NOT_TERM", MSG_QUESTION_NOT_TERM)
+        pid = req.paragraph_id or q.paragraph_id
+        ctx = _find_paragraph(detail, pid)
+        terms = [t.term for t in detail.material.terms]
+        built = prompts.build_term_insert_prompt(q.selected_text, q.answer, ctx, detail.topic, terms,
+                                                 _learner_for(detail))
+        out, meta = _call_llm(gen, built.full_text,
+                              validate=make_term_insert_validator(ctx.current_text, q.selected_text),
+                              prefer="gemini", purpose="rewrite", job_id=req.job_id, store=store,
+                              msg_by_cause=MSG_TERM_BY_CAUSE, msg_invalid=MSG_TERM_INVALID)
+        logger.info("apply-term done material=%s pid=%s question=%s provider=%s retries=%s fallback=%s",
+                    mid, pid, q.id, meta.provider, meta.retries, meta.fallback)
+        if req.job_id:
+            store.set_stage(req.job_id, "saving")
+        try:
+            saved = db.save_paragraph_edit(mid, pid, ctx.current_text, out.text, q.selected_text, meta,
+                                           built.full_text, original_text=ctx.original_text,
+                                           kind="term", question_id=q.id)
+        except sqlite3.Error:
+            logger.exception("용어 뜻 반영 저장 실패 material=%s pid=%s", mid, pid)
+            raise _error(500, "SAVE_FAILED", MSG_SAVE_FAILED_REWRITE, meta=meta)
+        return ApplyTermResponse(paragraph_id=pid, text=out.text, original_text=ctx.original_text,
+                                 previous_text=ctx.current_text, edit=saved.edit, llm=meta,
+                                 question_id=q.id, highlights=saved.highlights,
+                                 highlights_removed=saved.highlights_removed), mid
+
+    return _run_job("apply_term", req.job_id, store, work)
+
+
+@app.post("/api/materials/{mid}/edit", response_model=ManualEditResponse)
+def edit_paragraph(mid: int, req: ManualEditRequest, db: Database = Depends(get_db)) -> ManualEditResponse:
+    """문단 직접 편집 (D7-26~D7-29). AI 호출·약점 기록 없음. 참고문헌에 없는 [n]은 지운다."""
+    detail = _load_detail(db, mid)
+    ctx = _find_paragraph(detail, req.paragraph_id)
+    allowed = {r.n for r in detail.material.references}
+    text, removed = papers._clean_citations(req.text, allowed)
+    text = " ".join(text.split())
+    if not text:  # 정리 후 빈 글(실제로는 _clean_citations가 막지만 대비)
+        text, removed = req.text, 0
+    if text == ctx.current_text:
+        return ManualEditResponse(
+            paragraph_id=req.paragraph_id, changed=False, text=ctx.current_text,
+            original_text=ctx.original_text, previous_text=ctx.current_text,
+            edit=detail.edits.get(req.paragraph_id), removed_citations=removed,
+            highlights=[h for h in detail.highlights if h.paragraph_id == req.paragraph_id],
+            highlights_removed=0)
+    try:
+        saved = db.save_paragraph_edit(mid, req.paragraph_id, ctx.current_text, text, "", None, None,
+                                       original_text=ctx.original_text, kind="manual")
+    except sqlite3.Error:
+        logger.exception("직접 편집 저장 실패 material=%s pid=%s", mid, req.paragraph_id)
+        raise _error(500, "SAVE_FAILED", MSG_SAVE_FAILED_EDIT)
+    logger.info("manual edit material=%s pid=%s removed_citations=%s", mid, req.paragraph_id, removed)
+    return ManualEditResponse(
+        paragraph_id=req.paragraph_id, changed=True, text=text, original_text=ctx.original_text,
+        previous_text=ctx.current_text, edit=saved.edit, removed_citations=removed,
+        highlights=saved.highlights, highlights_removed=saved.highlights_removed)
+
+
+# 재구성 중인 자료 id (서버 메모리, D7-40). job_id와 별개로 같은 자료의 동시 재구성을 막는다.
+_restructuring: set[int] = set()
+_restructure_lock = threading.Lock()
+
+
+def _claim_restructure(mid: int) -> None:
+    with _restructure_lock:
+        if mid in _restructuring:
+            raise _error(409, "RESTRUCTURE_RUNNING", MSG_RESTRUCTURE_RUNNING)
+        _restructuring.add(mid)
+
+
+def _release_restructure(mid: int) -> None:
+    with _restructure_lock:
+        _restructuring.discard(mid)
+
+
+@app.post("/api/materials/{mid}/restructure", response_model=RestructureResponse)
+def restructure_material(
+    mid: int,
+    req: RestructureRequest,
+    gen: Callable = Depends(get_generator),
+    db: Database = Depends(get_db),
+    store: ProgressStore = Depends(get_progress),
+    checker: Callable = Depends(get_quiz_checker),
+) -> RestructureResponse:
+    """재구성 (D7-32~D7-43): 지금 본문·질문 답·직접 편집을 넣어 자료 전체를 다시 생성 →
+    새 자료 INSERT + 원본 DELETE를 한 트랜잭션으로. 논문 재검색·데모 캐시 없음.
+
+    LLM: Gemini 우선(2·4·8초 재시도) → Groq, 제한 시간 각 120초(settings_for("restructure"), Q7-2).
+    """
+
+    def work() -> tuple[RestructureResponse, int]:
+        detail = _load_detail(db, mid)
+        profile = _learner_for(detail)  # 원본 자료 값(스냅샷 + 자료 수준), D7-35
+        weaknesses = db.list_open_weaknesses()  # 지금 미해결 약점
+        try:
+            rp = prompts.build_restructure_prompt(detail, profile, weaknesses)
+        except prompts.RestructureInputTooLong:
+            raise _error(413, "INPUT_TOO_LONG", MSG_INPUT_TOO_LONG)
+        material, meta = _call_llm(gen, rp.built.full_text, validate=parse_material, prefer="gemini",
+                                   purpose="restructure", job_id=req.job_id, store=store,
+                                   msg_by_cause=MSG_RESTRUCTURE_BY_CAUSE,
+                                   msg_invalid=MSG_RESTRUCTURE_INVALID)
+        logger.info("restructure generated material=%s provider=%s model=%s retries=%s fallback=%s",
+                    mid, meta.provider, meta.model, meta.retries, meta.fallback)
+
+        # 원본 참고문헌을 그대로 쓰고, 그 번호에 없는 [n]은 지운다(D7-34, OpenAlex 호출 없음)
+        material, _, removed = papers.finalize_citations(material, detail.material.references)
+
+        on_start = (lambda: store.set_stage(req.job_id, "checking_quiz")) if req.job_id else None
+        material, check_info = _check_quiz(material, meta, checker, on_start)
+        meta = meta.model_copy(update={"quiz_check": check_info})
+
+        if req.job_id:
+            store.set_stage(req.job_id, "saving")
+        # 사용자가 이름을 바꾼 적이 있으면 그 이름 유지, 아니면 AI가 정한 새 제목(D7-37)
+        renamed = detail.title != detail.material.title
+        title = detail.title if renamed else material.title
+        base_req = MaterialRequest(topic=detail.topic, scope=detail.scope, length=detail.length,
+                                   include_papers=detail.include_papers)
+        try:
+            res = db.replace_material(mid, base_req, profile, material, meta, rp.built, title=title,
+                                      bookmarked=detail.bookmarked,
+                                      expected_updated_at=detail.updated_at)
+        except sqlite3.Error:
+            logger.exception("재구성 저장 실패 material=%s model=%s", mid, meta.model)
+            raise _error(500, "SAVE_FAILED", MSG_SAVE_FAILED_RESTRUCTURE, meta=meta)
+        logger.info("restructure saved old=%s new=%s replaced=%s changed_during=%s",
+                    mid, res.new_id, res.replaced, res.changed_during)
+        return RestructureResponse(
+            id=res.new_id, old_id=mid, replaced=res.replaced, changed_during=res.changed_during,
+            title=title, created_at=res.created_at, bookmarked=detail.bookmarked, llm=meta,
+            removed_citations=removed, used_questions=rp.used_questions,
+            dropped_questions=rp.dropped_questions), res.new_id
+
+    _claim_restructure(mid)
+    try:
+        return _run_job("restructure", req.job_id, store, work)
+    finally:
+        _release_restructure(mid)
 
 
 # ---------------------------------------------------------------------------

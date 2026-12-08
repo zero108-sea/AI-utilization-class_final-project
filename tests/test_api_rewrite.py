@@ -112,7 +112,9 @@ def test_revert(client, db, material_saved):
     rewrite(client, mid)
     r = revert(client, mid)
     assert r.status_code == 200
-    assert r.json() == {"paragraph_id": "s1p2", "text": ORIG, "reverted_count": 2}
+    # 7단계 3.7절: 응답에 그 문단 형광펜 목록과 지운 개수가 더해짐(형광펜 없으면 [], 0)
+    assert r.json() == {"paragraph_id": "s1p2", "text": ORIG, "reverted_count": 2,
+                        "highlights": [], "highlights_removed": 0}
     det = client.get(f"/api/materials/{mid}").json()
     assert det["edits"] == {} and para(det, "s1p2") == ORIG
     assert client.get("/api/materials").json()["items"][0]["edit_count"] == 0
@@ -144,7 +146,9 @@ def test_revert_never_edited_is_zero(client, material_saved):
 def test_revert_save_failed(client, db, material_saved, monkeypatch):
     def boom(*a, **kw):
         raise sqlite3.OperationalError("locked")
+    # 7단계: main은 형광펜 다시 찾기까지 한 트랜잭션인 revert_paragraph_full을 부름 → 둘 다 막음
     monkeypatch.setattr(db, "revert_paragraph", boom)
+    monkeypatch.setattr(db, "revert_paragraph_full", boom)
     r = revert(client, material_saved)
     assert r.status_code == 500
     assert r.json()["detail"] == {**r.json()["detail"], "code": "SAVE_FAILED", "message": main.MSG_REVERT_FAILED}
@@ -252,7 +256,9 @@ def test_rewrite_failures_leave_no_rows(client, db, material_saved, monkeypatch,
     if case == "502":
         exc = llm.LLMInvalidOutputError(LLMMeta(), "{}")
     if case == "save":
+        # 7단계: main은 save_paragraph_edit(고침+형광펜 한 트랜잭션)을 부름 → 옛 이름과 함께 막음
         monkeypatch.setattr(db, "add_paragraph_edit", _boom)
+        monkeypatch.setattr(db, "save_paragraph_edit", _boom)
     gen = use_gen(Stage3Gen([raw(NEW1)], meta=GMETA, exc=exc))
     pid = {"422": "x1", "404pid": "s9p9"}.get(case, "s1p2")
     r = rewrite(client, 9999 if case == "404mat" else mid, pid=pid)

@@ -19,7 +19,8 @@ from tests.conftest import (
     insert_weakness,
 )
 
-TABLES = {"profile", "materials", "weaknesses", "paragraph_edits", "questions", "quiz_results"}
+# 7단계 4.2: highlights 테이블 추가
+TABLES = {"profile", "materials", "weaknesses", "paragraph_edits", "questions", "quiz_results", "highlights"}
 
 
 def save(db, material_text, *, topic="트랜스포머", profile=None, meta=None):
@@ -43,7 +44,7 @@ def test_schema_created_and_reopen_keeps_data(db_path, material_text):
     with db.connect() as conn:
         names = {r["name"] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         assert TABLES <= names
-        assert conn.execute("PRAGMA user_version").fetchone()[0] == 1
+        assert conn.execute("PRAGMA user_version").fetchone()[0] == 2  # 7단계: SCHEMA_VERSION 1 → 2
     mid, *_ = save(db, material_text)
     db2 = Database(db_path)  # 두 번 만들어도 오류 없음
     assert [m.id for m in db2.list_materials()] == [mid]
@@ -427,11 +428,12 @@ def test_qd9_broken_given_answer(db, material_text):
     assert item.given_answer == "not json{" and item.self_marked is False
 
 
-def test_material_version_2_and_include_papers(db, material_text):
+def test_material_version_3_and_include_papers(db, material_text):
+    # 8단계 D8-9: 시각화 블록 도입으로 MATERIAL_VERSION 2 → 3
     from app import db as dbmod
-    assert dbmod.MATERIAL_VERSION == 2
+    assert dbmod.MATERIAL_VERSION == 3
     mid, *_ = save(db, material_text)
-    assert row(db, "SELECT material_version FROM materials WHERE id=?", mid)[0] == 2
+    assert row(db, "SELECT material_version FROM materials WHERE id=?", mid)[0] == 3
     assert db.get_material_detail(mid).include_papers is False
 
 

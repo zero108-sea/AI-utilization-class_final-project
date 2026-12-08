@@ -2,13 +2,16 @@
  * S2 자료 만들기 (#/new)
  *
  * 흐름
- *  화면 열기            → enter() → GET /api/profile → renderProfileLine() (#profile-line)
+ *  화면 열기            → enter() → GET /api/profile → renderChoice(last_choice, labels) (수준·목적 칩 미리 선택)
+ *                          + renderProfileLine() (#profile-line: 신분 · 전공 + 약점 뱃지)
+ *     6단계: 수준(level, 필수)·목적(goal, 기본 general)은 S1이 아니라 여기서 주제마다 고름(설계 D6-10).
+ *     last_choice.level 이 null(자료 0개)이면 수준은 아무것도 고르지 않은 상태 → 사용자가 골라야 함
  *  [프롬프트 펼쳐보기]  → previewPrompt() → POST /api/prompt/preview → renderPrompt() + renderPapersLine()
  *     "관련 논문"이 켜져 있으면 서버가 실제로 OpenAlex 검색(30분 캐시, D4-10) → 처음엔 2~10초 걸릴 수 있음
  *     펼쳐 둔 상태에서 폼을 고치면 400ms(논문 켬: 1000ms) 뒤 schedulePreview() 가 자동으로 다시 불러옴
  *  [자료 만들기]        → createMaterial()
  *     jobId = crypto.randomUUID()
- *     ├ POST /api/materials {topic, scope, length, include_papers, job_id}  (끝날 때까지 기다림)
+ *     ├ POST /api/materials {topic, scope, length, include_papers, level, goal, job_id}  (끝날 때까지 기다림)
  *     └ 0.5초 뒤부터 1초마다 GET /api/jobs/{jobId} → paintProgress() 진행 문구
  *        단계: ① 논문 찾기(searching_papers, papers_note "논문 5편 찾음") ② 본문 생성 ③ 저장
  *     성공 → location.hash = "#/m/{id}" (S3)
@@ -75,8 +78,17 @@
   const FIELD_ERRORS = {
     topic: $("topic-error"),
     scope: $("scope-error"),
+    level: $("level-error"),
+    goal: $("goal-error"),
     length: $("length-error"),
   };
+
+  // 6단계: 수준·목적 칩 (S1에서 옮겨 옴, 설계 D6-10)
+  const CHOICE_GROUPS = ["level", "goal"];
+  const DEFAULT_GOAL = "general";
+  const MSG_LEVEL = "이 주제에서 내 수준을 골라 주세요.";
+  const MSG_GOAL = "목적을 다시 골라 주세요.";
+  let choiceLabels = {}; // GET /api/profile 의 labels (level·goal 한국어 이름)
 
   const DEFAULT_SUB =
     "보통 20~40초 걸려요. Gemini가 혼잡하면 2초·4초·8초 간격으로 최대 3번 다시 시도하고, " +
@@ -99,14 +111,55 @@
   // ---------------------------------------------------------------------
   // 폼 값·검증
   // ---------------------------------------------------------------------
+  function checkedValue(name) {
+    const c = el.form.querySelector(`input[name="${name}"]:checked`);
+    return c ? c.value : "";
+  }
+
   function getFormValues() {
-    const checked = el.form.querySelector('input[name="length"]:checked');
-    return {
+    const values = {
       topic: el.topic.value.trim(),
       scope: el.scope.value.trim(),
-      length: checked ? checked.value : "normal",
+      length: checkedValue("length") || "normal",
       include_papers: !!el.includePapers.checked, // 4단계: 기본 켬(D4-11)
+      goal: checkedValue("goal") || DEFAULT_GOAL, // 6단계: 선택, 기본 교양
     };
+    // 6단계: 수준은 필수. 안 골랐으면 아예 보내지 않음(validateLocal 이 먼저 막음)
+    const level = checkedValue("level");
+    if (level) values.level = level;
+    return values;
+  }
+
+  // ---------------------------------------------------------------------
+  // S2-1 수준·목적 칩 (6단계)
+  // ---------------------------------------------------------------------
+  /** labels[group] 의 코드마다 라디오 칩. checked 가 빈 값이면 아무것도 고르지 않음. */
+  function renderChoiceRadios(group, checked) {
+    const box = $(`${group}-options`);
+    box.textContent = "";
+    const table = choiceLabels[group] || {};
+    Object.entries(table).forEach(([code, text]) => {
+      const lab = make("label", { className: "chip" });
+      const input = make("input", { attrs: { type: "radio", name: group, value: code } });
+      if (code === checked) input.checked = true;
+      if (busy) input.disabled = true;
+      lab.appendChild(input);
+      lab.appendChild(document.createTextNode(" " + text));
+      box.appendChild(lab);
+    });
+  }
+
+  /**
+   * GET /api/profile 의 last_choice 로 미리 선택.
+   * 이 화면에서 이미 골라 둔 값이 있으면(주제 칸처럼) 그대로 둔다.
+   */
+  function renderChoice(lastChoice, labels) {
+    choiceLabels = labels || {};
+    const last = lastChoice || {};
+    const level = checkedValue("level") || last.level || "";
+    const goal = checkedValue("goal") || last.goal || DEFAULT_GOAL;
+    renderChoiceRadios("level", level);
+    renderChoiceRadios("goal", goal);
   }
 
   function clearFieldErrors() {
@@ -146,6 +199,12 @@
       el.scope.focus();
       return false;
     }
+    if (!values.level) {
+      setFieldError("level", MSG_LEVEL);
+      const first = el.form.querySelector('input[name="level"]');
+      if (first) first.focus();
+      return false;
+    }
     return true;
   }
 
@@ -156,6 +215,8 @@
     }
     if (field === "scope") return "세부 범위는 300자까지 쓸 수 있어요.";
     if (field === "length") return "분량을 다시 골라 주세요.";
+    if (field === "level") return MSG_LEVEL;
+    if (field === "goal") return MSG_GOAL;
     return "입력값을 확인해 주세요.";
   }
 
@@ -165,6 +226,10 @@
     el.btnCreate.disabled = on;
     el.btnRetry.disabled = on;
     el.demoChips.querySelectorAll("button").forEach((b) => { b.disabled = on; });
+    // 6단계: 생성 중에는 수준·목적 칩도 잠금 (요청 본문과 화면 값이 어긋나지 않게)
+    CHOICE_GROUPS.forEach((g) => {
+      el.form.querySelectorAll(`input[name="${g}"]`).forEach((r) => { r.disabled = on; });
+    });
     el.btnCreate.textContent = on ? "만드는 중…" : "자료 만들기";
     el.form.setAttribute("aria-busy", on ? "true" : "false");
   }
@@ -175,12 +240,8 @@
   function renderProfileLine(data) {
     const p = data.profile;
     el.profileLine.textContent = "";
-    const parts = [
-      App.label("role", p.role),
-      p.major,
-      App.label("level", p.level),
-      App.label("goal", p.goal),
-    ];
+    // 6단계: 수준·목적은 위 칩에서 고르므로 요약에서 뺌 → "학생 · 컴퓨터공학과 3학년"
+    const parts = [App.label("role", p.role), p.major];
     // 왼쪽: 요약 + 약점 뱃지(0개면 없음) / 오른쪽: 프로필 수정
     const summary = make("span", { className: "profile-summary" });
     summary.appendChild(make("span", { text: parts.join(" · ") }));
@@ -213,19 +274,26 @@
     updateTimeHint();
   }
 
-  /** 칩 → 폼 4칸(주제·세부 범위·분량·관련 논문)을 캐시와 똑같은 값으로 채움 */
+  /**
+   * 칩 → 폼 4칸(주제·세부 범위·분량·관련 논문)을 캐시와 똑같은 값으로 채움.
+   * 6단계: 캐시 수준이 하나뿐이면 수준 칩도 그 값으로 고름. 여러 개면 사용자가 고른 수준을 그대로 둠.
+   */
   function fillFromDemo(t) {
     if (busy) return;
     el.topic.value = t.topic;
     el.scope.value = t.scope;
     el.form.querySelectorAll('input[name="length"]').forEach((r) => { r.checked = r.value === t.length; });
     el.includePapers.checked = t.include_papers;
+    if (t.levels.length === 1) {
+      const code = Object.keys(choiceLabels.level || {}).find((c) => choiceLabels.level[c] === t.levels[0]);
+      if (code) el.form.querySelectorAll('input[name="level"]').forEach((r) => { r.checked = r.value === code; });
+    }
     clearFieldErrors();
     hideError();
     updateTimeHint();
     schedulePreview();
     let msg = `'${t.topic}'로 칸을 채웠어요. [자료 만들기]를 누르면 미리 만든 자료를 불러와요.`;
-    if (t.levels.length > 1) msg += " 수준이 여러 개면 내 프로필과 같은 수준을 골라요.";
+    if (t.levels.length > 1) msg += " 수준이 여러 개면 위에서 고른 수준과 같은 자료를 골라요.";
     el.demoChipMsg.textContent = msg;
     show(el.demoChipMsg, true);
   }
@@ -233,7 +301,8 @@
   /** 지금 폼 값이 캐시 주제와 같은지 (예상 시간·기다림 문구용. 실제 판단은 서버가 함) */
   function matchesDemo(v) {
     return !!App.demo && App.demoTopics().some((t) =>
-      t.topic === v.topic && t.scope === v.scope && t.length === v.length && t.include_papers === v.include_papers);
+      t.topic === v.topic && t.scope === v.scope && t.length === v.length && t.include_papers === v.include_papers &&
+      !!v.level && t.levels.includes((choiceLabels.level || {})[v.level] || v.level));
   }
 
   /** 미리보기 응답의 demo(DemoHit 또는 null) → 한 줄 */
@@ -409,6 +478,11 @@
       return;
     }
     if (values.topic.length > 100 || values.scope.length > 300) return;
+    if (!values.level) {
+      el.previewNote.textContent = "이 주제에서 내 수준을 고르면 프롬프트를 다시 보여 드려요.";
+      show(el.previewNote, true);
+      return;
+    }
     const seq = ++previewSeq;
     el.previewNote.textContent = matchesDemo(values)
       ? "미리 만든 자료의 프롬프트를 불러오고 있어요…"
@@ -729,6 +803,7 @@
       return;
     }
     show(el.needProfile, false);
+    renderChoice(resp.data.last_choice, resp.data.labels);
     renderProfileLine(resp.data);
     show(el.form, true);
     renderDemo();

@@ -115,7 +115,7 @@ def test_first_wrong_answer_saves_and_records_weakness(client, db, mid):
     prof = client.get("/api/profile").json()
     [line] = prof["weaknesses"]
     assert line["concept"] == "소프트맥스" and line["sources"]["quiz"] == 1 and line["in_prompt"]
-    preview = client.post("/api/prompt/preview", json={"topic": "다른 주제"}).json()["prompt"]
+    preview = client.post("/api/prompt/preview", json={"topic": "다른 주제", "level": "beginner"}).json()["prompt"]
     assert "- 소프트맥스 (퀴즈 오답)" in preview
 
 
@@ -145,7 +145,7 @@ def test_quiz_and_question_weakness_merged_line(client, db, mid):
     assert len(weakness_rows(db)) == 2  # 저장은 출처별
     lines = client.get("/api/profile").json()["weaknesses"]
     assert len(lines) == 1 and lines[0]["sources"] == {"question": 2, "quiz": 1}
-    preview = client.post("/api/prompt/preview", json={"topic": "x"}).json()["prompt"]
+    preview = client.post("/api/prompt/preview", json={"topic": "x", "level": "beginner"}).json()["prompt"]
     assert "- 소프트맥스 (질문 2회 · 퀴즈 오답 1회)" in preview
     assert preview.count("소프트맥스 (") == 1
 

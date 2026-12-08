@@ -15,6 +15,7 @@ from app.schemas import LLMAttempt, LLMMeta, parse_material
 from tests.conftest import FakeLLMServer, error_resp, groq_ok
 
 
+# 6단계 D6-2: 미리보기·생성 요청에 level 필수. 프로필(SAMPLE_PROFILE) 수준·목적과 같은 값을 넣어 기존 의도 유지
 class FakeGen:
     def __init__(self, material_text, meta=None, exc=None):
         self.material_text = material_text
@@ -56,7 +57,7 @@ def test_index_html(client):
 
 # T-A2
 def test_preview(client, profile_saved):
-    r = client.post("/api/prompt/preview", json={"topic": "트랜스포머"})
+    r = client.post("/api/prompt/preview", json={"topic": "트랜스포머", "level": "intermediate"})
     assert r.status_code == 200
     data = r.json()
     assert "트랜스포머" in data["prompt"]
@@ -66,8 +67,8 @@ def test_preview(client, profile_saved):
 
 # T-A3: 생성 프롬프트 == 미리보기
 @pytest.mark.parametrize("body", [
-    {"topic": "트랜스포머"},
-    {"topic": "  B-트리 ", "scope": "삽입·삭제", "length": "short", "include_papers": True},
+    {"topic": "트랜스포머", "level": "intermediate"},
+    {"topic": "  B-트리 ", "level": "intermediate", "scope": "삽입·삭제", "length": "short", "include_papers": True},
 ])
 def test_preview_equals_generation_prompt(client, profile_saved, material_text, body):
     gen = use(FakeGen(material_text))
@@ -87,7 +88,7 @@ def test_preview_equals_prompt_sent_over_http(client, profile_saved, material_te
         return llm.generate_json(prompt, validate, settings=settings, http=http, sleep=fake_sleep)
 
     use(gen)
-    body = {"topic": "트랜스포머", "scope": "셀프 어텐션"}
+    body = {"topic": "트랜스포머", "scope": "셀프 어텐션", "level": "intermediate"}
     p = client.post("/api/prompt/preview", json=body).json()["prompt"]
     r = client.post("/api/materials", json=body)
     assert r.status_code == 200
@@ -115,7 +116,7 @@ def test_invalid_gemini_key_api_level(client, profile_saved, material_text, sett
     http = srv.client()
     use(lambda prompt, validate, **kw: llm.generate_json(prompt, validate, settings=settings,
                                                          http=http, sleep=fake_sleep))
-    r = client.post("/api/materials", json={"topic": "트랜스포머"})
+    r = client.post("/api/materials", json={"topic": "트랜스포머", "level": "intermediate"})
     assert r.status_code == 200
     data = r.json()
     assert data["material"]["title"]
@@ -128,7 +129,7 @@ def test_invalid_gemini_key_api_level(client, profile_saved, material_text, sett
 # T-A4
 def test_create_material_ok(client, profile_saved, material_text):
     use(FakeGen(material_text))
-    r = client.post("/api/materials", json={"topic": "트랜스포머"})
+    r = client.post("/api/materials", json={"topic": "트랜스포머", "level": "intermediate"})
     assert r.status_code == 200
     data = r.json()
     # 2단계: 생성 즉시 저장 → id 정수, saved True
@@ -143,7 +144,7 @@ def test_create_material_short_answer_42_stays_string(client, profile_saved, mat
     import json as _json
     material_dict["quiz"][1]["answer"] = "42"
     use(FakeGen(_json.dumps(material_dict, ensure_ascii=False)))
-    r = client.post("/api/materials", json={"topic": "트랜스포머"})
+    r = client.post("/api/materials", json={"topic": "트랜스포머", "level": "intermediate"})
     assert r.status_code == 200
     assert r.json()["material"]["quiz"][1]["answer"] == "42"
 
@@ -164,7 +165,7 @@ def test_llm_unavailable_503(client, profile_saved, material_text):
                    attempts=[LLMAttempt(provider="gemini", model="g", status_code=503,
                                         outcome="retryable_error")])
     use(FakeGen(material_text, exc=llm.LLMUnavailableError(meta)))
-    r = client.post("/api/materials", json={"topic": "트랜스포머"})
+    r = client.post("/api/materials", json={"topic": "트랜스포머", "level": "intermediate"})
     assert r.status_code == 503
     d = r.json()["detail"]
     assert d["code"] == "LLM_UNAVAILABLE"
@@ -176,7 +177,7 @@ def test_llm_unavailable_503(client, profile_saved, material_text):
 # T-A7: LLM 응답 JSON이 스키마에 안 맞을 때 (API 수준)
 def test_invalid_output_502(client, profile_saved, material_text):
     use(FakeGen(material_text, exc=llm.LLMInvalidOutputError(LLMMeta(fallback=True), '{"title": "깨짐"')))
-    r = client.post("/api/materials", json={"topic": "트랜스포머"})
+    r = client.post("/api/materials", json={"topic": "트랜스포머", "level": "intermediate"})
     assert r.status_code == 502
     d = r.json()["detail"]
     assert d["code"] == "INVALID_OUTPUT"
@@ -191,7 +192,7 @@ def test_invalid_output_end_to_end(client, profile_saved, settings, fake_sleep):
     http = srv.client()
     use(lambda prompt, validate, **kw: llm.generate_json(prompt, validate, settings=settings,
                                                          http=http, sleep=fake_sleep))
-    r = client.post("/api/materials", json={"topic": "트랜스포머"})
+    r = client.post("/api/materials", json={"topic": "트랜스포머", "level": "intermediate"})
     assert r.status_code == 502
     assert r.json()["detail"]["code"] == "INVALID_OUTPUT"
     assert "또 부족" in r.json()["detail"]["raw_output"]
@@ -217,7 +218,7 @@ def test_get_generator_returns_real_function():
 
 def test_preview_does_not_call_generator(client, profile_saved):
     main.app.dependency_overrides[main.get_generator] = lambda: _no_real_generator
-    assert client.post("/api/prompt/preview", json={"topic": "트랜스포머"}).status_code == 200
+    assert client.post("/api/prompt/preview", json={"topic": "트랜스포머", "level": "intermediate"}).status_code == 200
 
 
 def test_parse_material_is_the_validator(client, profile_saved, material_text):
@@ -228,5 +229,5 @@ def test_parse_material_is_the_validator(client, profile_saved, material_text):
         return validate(material_text), LLMMeta(provider="gemini", model="m")
 
     use(gen)
-    client.post("/api/materials", json={"topic": "트랜스포머"})
+    client.post("/api/materials", json={"topic": "트랜스포머", "level": "intermediate"})
     assert seen["validate"] is parse_material

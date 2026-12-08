@@ -194,6 +194,37 @@ def _isolated_db(monkeypatch, tmp_path, db, store):
     main.app.dependency_overrides.clear()
 
 
+def _is_real_db_path(p) -> bool:
+    try:
+        return Path(p).resolve() == REAL_DB_PATH.resolve()
+    except OSError:
+        return False
+
+
+@pytest.fixture(autouse=True)
+def _guard_real_db(_isolated_db, db, tmp_path):
+    """6~8단계 추가 안전망: 매 테스트 시작·끝에 get_db가 실제 data/app.db를 가리키지 않는지 확인.
+
+    _isolated_db에 의존하므로 격리가 먼저 켜진다. 테스트 중 get_db를 '서버 재시작' 흉내로
+    새 Database로 바꿔도 끝날 때 그 경로가 실제 DB가 아닌지 다시 본다.
+    """
+    from app import main
+    from app.config import get_settings
+
+    got = main.app.dependency_overrides[main.get_db]()
+    assert got is db and main._db is db
+    assert not _is_real_db_path(got.path)
+    assert not _is_real_db_path(get_settings().db_path)
+    yield
+    f = main.app.dependency_overrides.get(main.get_db)
+    if f is not None:
+        cur = f()
+        assert not _is_real_db_path(getattr(cur, "path", tmp_path)), "테스트가 실제 data/app.db를 열었음"
+    cur = getattr(main, "_db", None)
+    if cur is not None:
+        assert not _is_real_db_path(getattr(cur, "path", tmp_path)), "main._db가 실제 data/app.db"
+
+
 # ---------------------------------------------------------------------------
 # 4단계: 가짜 논문 검색기 (4단계 설계 9.1절). 실제 OpenAlex를 절대 부르지 않는다.
 # ---------------------------------------------------------------------------

@@ -466,7 +466,7 @@ def cited_numbers(texts: Sequence[str], k: int | None = None) -> list[int]:
 
 
 def finalize_citations(material: Material, papers: Sequence[Paper]) -> tuple[Material, list[int], int]:
-    """(새 Material, 본문 문단에서 쓰인 번호, 지운 개수). 원본은 바꾸지 않는다. Mermaid 코드는 건드리지 않는다."""
+    """(새 Material, 본문 문단에서 쓰인 번호, 지운 개수). 원본은 바꾸지 않는다. 도식은 건드리지 않는다."""
     m = material.model_copy(deep=True)
     m.references = [Reference(n=p.n, title=p.title, url=p.url) for p in papers]
     allowed = {p.n for p in papers}

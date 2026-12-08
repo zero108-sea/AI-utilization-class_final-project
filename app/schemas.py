@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
-from typing import Callable, Literal
+from typing import Annotated, Any, Callable, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_validator, model_validator
+from pydantic import (BaseModel, BeforeValidator, ConfigDict, Field, StrictBool, StrictInt, StringConstraints,
+                      ValidationError, field_validator, model_validator)
+
+logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # 4.1 요청·화면용
@@ -24,6 +28,16 @@ class MaterialRequest(BaseModel):
     def _strip(cls, v):
         # 앞뒤 공백 제거 후 길이 검사 → 공백만 있는 topic은 422
         return v.strip() if isinstance(v, str) else v
+
+
+class GenerateRequest(MaterialRequest):
+    """6단계 D6-1: 미리보기·생성 요청. 수준(필수)·목적을 S2에서 주제마다 고른다.
+
+    MaterialRequest는 그대로 둔다(eval·demo·테스트가 level 없이 만들기 때문).
+    """
+
+    level: Literal["beginner", "intermediate", "advanced"]
+    goal: Literal["exam", "work", "general"] = "general"
 
 
 class PromptBlock(BaseModel):
@@ -44,6 +58,9 @@ class PromptPreviewResponse(BaseModel):
     demo: "DemoHit | None" = None  # 5단계: 데모 모드 꺼짐이면 None
 
 
+Gender = Literal["female", "male", "other"]
+
+
 class LearnerProfile(BaseModel):
     role: Literal["student", "worker"]
     major: str = Field(..., min_length=1, max_length=50)
@@ -51,12 +68,41 @@ class LearnerProfile(BaseModel):
     goal: Literal["exam", "work", "general"] = "exam"
     preferred_format: Literal["diagram", "text"] = "diagram"
     daily_minutes: int = Field(30, ge=1, le=600)
+    # 7단계 D7-1: 선택 항목. 옛 profile_json(두 키 없음)은 None으로 읽힌다(D7-6)
+    age: int | None = Field(None, ge=10, le=100)
+    gender: Gender | None = None
 
     @field_validator("major", mode="before")
     @classmethod
     def _strip_major(cls, v):
         # 앞뒤 공백 제거 후 1~50자 검사 → 공백만 있으면 422 (2단계 설계 4.1절)
         return v.strip() if isinstance(v, str) else v
+
+
+class ProfileUpdate(BaseModel):
+    """6단계 D6-8: PUT /api/profile 본문. level·goal은 선택(빠지면 기존 값 유지)."""
+
+    role: Literal["student", "worker"]
+    major: str = Field(..., min_length=1, max_length=50)
+    level: Literal["beginner", "intermediate", "advanced"] | None = None
+    goal: Literal["exam", "work", "general"] | None = None
+    preferred_format: Literal["diagram", "text"] = "diagram"
+    daily_minutes: int = Field(30, ge=1, le=600)
+    # 7단계 D7-3: 키가 없으면 기존 값 유지, null이면 지움 → db.save_profile()이 model_fields_set으로 구분
+    age: StrictInt | None = Field(None, ge=10, le=100)
+    gender: Gender | None = None
+
+    @field_validator("major", mode="before")
+    @classmethod
+    def _strip_major(cls, v):
+        return v.strip() if isinstance(v, str) else v
+
+
+class LastChoice(BaseModel):
+    """6단계 D6-5: S2 첫 선택값. 자료가 0개면 level은 None(자리값을 선택으로 오인하지 않게)."""
+
+    level: Literal["beginner", "intermediate", "advanced"] | None = None
+    goal: Literal["exam", "work", "general"] = "general"
 
 
 class Weakness(BaseModel):
@@ -77,10 +123,185 @@ _IGNORE = ConfigDict(extra="ignore")
 NonEmpty = Field(..., min_length=1)
 
 
+# ---------------------------------------------------------------------------
+# 8단계: 시각화 블록 (8단계 설계 5·6절). LLM은 Mermaid 대신 이 JSON만 내고 화면이 직접 그린다.
+# 틀린 블록은 그 블록만 None으로 버린다(D8-4). 목록이 상한보다 길면 앞에서 잘라 살린다(D8-3).
+# ---------------------------------------------------------------------------
+
+# 개수·길이 상한 한곳 (프롬프트 OUTPUT_FORMAT_TEXT 숫자·테스트가 같은 값을 씀, T8-11)
+VISUAL_LIMITS: dict[str, Any] = {
+    "label_max": 40,          # 서버 허용 (D8-3)
+    "label_prompt_max": 20,   # 프롬프트 문구 "20자 이내"
+    "steps": (2, 7),
+    "sequence_actors": (2, 3),     # 초과하면 블록을 버림 (자르면 메시지 번호가 어긋남)
+    "sequence_messages": (1, 8),
+    "compare_columns": (2, 3),     # 초과하면 블록을 버림
+    "compare_rows": (2, 6),
+    "tree_children": (2, 6),
+    "tree_leaves": (0, 4),
+    "cycle": (3, 6),
+}
+VISUAL_TYPES = ("steps", "sequence", "compare", "tree", "cycle")
+_VISUAL_CITE_RE = re.compile(r"\[\d+\]")
+
+
+def _clean_visual_label(v):
+    """D8-8: [n] 인용 번호 삭제 + 줄바꿈·연속 공백을 공백 하나로 + 앞뒤 공백 자르기. 문자열이 아니면 그대로."""
+    if not isinstance(v, str):
+        return v
+    return " ".join(_VISUAL_CITE_RE.sub("", v).split())
+
+
+VisualLabel = Annotated[
+    str,
+    BeforeValidator(_clean_visual_label),
+    StringConstraints(min_length=1, max_length=VISUAL_LIMITS["label_max"]),
+]
+
+
+def _head(v, limit_key: str):
+    """목록이면 앞에서 상한까지 자른다. 목록이 아니면 그대로(타입 검사에서 걸림)."""
+    return v[: VISUAL_LIMITS[limit_key][1]] if isinstance(v, list) else v
+
+
+class StepsVisual(BaseModel):
+    model_config = _IGNORE
+    type: Literal["steps"]
+    items: list[VisualLabel] = Field(..., min_length=VISUAL_LIMITS["steps"][0])
+
+    @field_validator("items", mode="before")
+    @classmethod
+    def _cut(cls, v):
+        return _head(v, "steps")
+
+
+class SequenceMessage(BaseModel):
+    # from은 파이썬 예약어 → from_ + 별칭. DB 저장(model_dump_json)과 API 응답도 "from"으로 나간다
+    model_config = ConfigDict(extra="ignore", populate_by_name=True, serialize_by_alias=True)
+    from_: int = Field(..., alias="from", ge=0)
+    to: int = Field(..., ge=0)
+    label: VisualLabel
+
+
+class SequenceVisual(BaseModel):
+    model_config = _IGNORE
+    type: Literal["sequence"]
+    actors: list[VisualLabel] = Field(..., min_length=VISUAL_LIMITS["sequence_actors"][0],
+                                      max_length=VISUAL_LIMITS["sequence_actors"][1])
+    messages: list[SequenceMessage] = Field(..., min_length=VISUAL_LIMITS["sequence_messages"][0])
+
+    @field_validator("messages", mode="before")
+    @classmethod
+    def _cut(cls, v):
+        return _head(v, "sequence_messages")
+
+    @model_validator(mode="after")
+    def _check_ends(self) -> "SequenceVisual":
+        n = len(self.actors)
+        for m in self.messages:
+            if m.from_ >= n or m.to >= n:
+                raise ValueError("sequence 메시지의 from/to가 actors 범위를 벗어났습니다")
+            if m.from_ == m.to:
+                raise ValueError("sequence 메시지의 from과 to가 같습니다")
+        return self
+
+
+class CompareVisual(BaseModel):
+    model_config = _IGNORE
+    type: Literal["compare"]
+    columns: list[VisualLabel] = Field(..., min_length=VISUAL_LIMITS["compare_columns"][0],
+                                       max_length=VISUAL_LIMITS["compare_columns"][1])
+    rows: list[list[VisualLabel]] = Field(..., min_length=VISUAL_LIMITS["compare_rows"][0])
+
+    @field_validator("rows", mode="before")
+    @classmethod
+    def _cut(cls, v):
+        return _head(v, "compare_rows")
+
+    @model_validator(mode="after")
+    def _check_rows(self) -> "CompareVisual":
+        width = len(self.columns) + 1
+        if any(len(r) != width for r in self.rows):
+            raise ValueError("compare 행 길이가 columns 수 + 1과 다릅니다")
+        return self
+
+
+class TreeNode(BaseModel):
+    model_config = _IGNORE
+    label: VisualLabel
+    children: list[VisualLabel] = Field(default_factory=list)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _from_str(cls, v):
+        # 문자열 가지 → {"label": s, "children": []}
+        return {"label": v, "children": []} if isinstance(v, str) else v
+
+    @field_validator("children", mode="before")
+    @classmethod
+    def _leaves(cls, v):
+        if v is None:
+            return []
+        if not isinstance(v, list):
+            return v
+        # 잎이 객체면 label만 쓰고 더 깊은 것은 버린다(깊이 2단까지)
+        leaves = [x.get("label") if isinstance(x, dict) else x for x in v]
+        return _head(leaves, "tree_leaves")
+
+
+class TreeVisual(BaseModel):
+    model_config = _IGNORE
+    type: Literal["tree"]
+    root: VisualLabel
+    children: list[TreeNode] = Field(..., min_length=VISUAL_LIMITS["tree_children"][0])
+
+    @field_validator("children", mode="before")
+    @classmethod
+    def _cut(cls, v):
+        return _head(v, "tree_children")
+
+
+class CycleVisual(BaseModel):
+    model_config = _IGNORE
+    type: Literal["cycle"]
+    items: list[VisualLabel] = Field(..., min_length=VISUAL_LIMITS["cycle"][0])
+
+    @field_validator("items", mode="before")
+    @classmethod
+    def _cut(cls, v):
+        return _head(v, "cycle")
+
+
+Visual = Annotated[
+    StepsVisual | SequenceVisual | CompareVisual | TreeVisual | CycleVisual,
+    Field(discriminator="type"),
+]
+
+
+def _drop_bad_block(v, handler, where: str):
+    """wrap 검증기 공통: 비었으면 None, 틀리면 None + 경고 로그(type과 오류 종류만, 본문 글은 안 남김)."""
+    if v is None or v == "" or v == {}:
+        return None
+    try:
+        return handler(v)
+    except ValidationError as e:
+        kind = v.get("type") if isinstance(v, dict) else type(v).__name__
+        errors = e.errors()
+        reason = errors[0]["type"] if errors else "unknown"
+        logger.warning("%s dropped type=%r reason=%s", where, kind, reason)
+        return None
+
+
 class Intro(BaseModel):
     model_config = _IGNORE
     analogy: str = NonEmpty
-    mindmap_mermaid: str = ""
+    mindmap_mermaid: str = ""  # 예전 자료용 (8단계부터 새 프롬프트는 요구하지 않음, D8-5)
+    overview: TreeVisual | None = None  # 8단계: 마인드맵 대신 개요 tree
+
+    @field_validator("overview", mode="wrap")
+    @classmethod
+    def _drop_bad_overview(cls, v, handler):
+        return _drop_bad_block(v, handler, "overview")
 
 
 class Term(BaseModel):
@@ -100,7 +321,8 @@ class Section(BaseModel):
     id: str = Field(..., pattern=r"^s\d+$")
     heading: str = NonEmpty
     paragraphs: list[Paragraph] = Field(..., min_length=1)
-    diagram_mermaid: str = ""
+    diagram_mermaid: str = ""  # 예전 자료용 (D8-5)
+    visual: Visual | None = None  # 8단계: 시각화 블록. 둘 다 있으면 visual이 먼저(D8-6)
     # D12: 도식이 설명하는 문단 id. 비었거나 틀리면 ""(= 섹션 마지막 문단 뒤)로 정규화
     diagram_after: str = ""
     recall_question: str = NonEmpty
@@ -113,10 +335,17 @@ class Section(BaseModel):
     def _recall_answer_str(cls, v):
         return "" if v is None else v
 
+    @field_validator("visual", mode="wrap")
+    @classmethod
+    def _drop_bad_visual(cls, v, handler):
+        return _drop_bad_block(v, handler, "visual")
+
     @model_validator(mode="after")
     def _normalize_diagram_after(self) -> "Section":
         # 실패시키지 않고 고친다: 도식 위치 하나 때문에 생성 전체를 버리지 않으려고
-        if not self.diagram_mermaid.strip():
+        # D8-7: visual도 없고 Mermaid도 비어야 "그림 없음"
+        has_figure = self.visual is not None or bool(self.diagram_mermaid.strip())
+        if not has_figure:
             self.diagram_after = ""
         elif self.diagram_after not in {p.id for p in self.paragraphs}:
             self.diagram_after = ""
@@ -268,6 +497,9 @@ class ErrorDetail(BaseModel):
         "UNSUPPORTED_FORMAT", "SAVE_FAILED", "LOAD_FAILED",
         "PARAGRAPH_NOT_FOUND",
         "QUIZ_ITEM_NOT_FOUND", "INVALID_ANSWER", "ATTEMPT_NOT_FOUND", "ATTEMPT_MODE_MISMATCH",
+        # 7단계
+        "HIGHLIGHT_STALE", "QUESTION_NOT_FOUND", "QUESTION_NOT_TERM", "RESTRUCTURE_RUNNING",
+        "INPUT_TOO_LONG",
     ]
     message: str
     cause: FailureCause | None = None
@@ -280,7 +512,7 @@ class ErrorDetail(BaseModel):
 # ---------------------------------------------------------------------------
 
 
-class CreateMaterialRequest(MaterialRequest):
+class CreateMaterialRequest(GenerateRequest):
     job_id: str | None = Field(None, pattern=r"^[A-Za-z0-9-]{8,64}$")
 
 
@@ -297,6 +529,7 @@ class ProfileResponse(BaseModel):
     updated_at: str | None = None
     weaknesses: list[WeaknessOut] = Field(default_factory=list)
     labels: dict[str, dict[str, str]]
+    last_choice: LastChoice | None = None  # 6단계: S2 수준·목적 미리 선택값
 
 
 class WeaknessPatch(BaseModel):
@@ -334,10 +567,26 @@ class MaterialSummary(BaseModel):
     last_quiz: QuizScore | None = None
     review_count: int = 0  # 4단계: 문항별 최근 답이 오답인 문항 수
     quiz_attempt_count: int = 0  # 4단계: 서로 다른 attempt_no 수(모드 무관)
+    bookmarked: bool = False  # 7단계 D7-14
+    restructured_from: int | None = None  # 7단계 D7-37: 재구성 원본 id(원본은 지워짐)
 
 
 class MaterialList(BaseModel):
     items: list[MaterialSummary]
+
+
+EditKind = Literal["easier", "term", "manual"]
+
+
+class HighlightRecord(BaseModel):
+    """7단계 형광펜 1개. text == 지금 문단 글[start:end] (서버가 유지, D7-10)."""
+
+    id: int
+    paragraph_id: str
+    text: str
+    start: int
+    end: int
+    created_at: str
 
 
 class ParagraphEditState(BaseModel):
@@ -347,6 +596,9 @@ class ParagraphEditState(BaseModel):
     edit_id: int
     llm_model: str | None = None  # 3단계: 지금 보이는 고침을 만든 모델
     llm_fallback: bool = False
+    # 7단계 D7-25: 지금 보이는 고침의 종류, kind=term이면 그 질문 id
+    kind: EditKind = "easier"
+    question_id: int | None = None
 
 
 class QuestionRecord(BaseModel):
@@ -363,6 +615,8 @@ class QuestionRecord(BaseModel):
     llm_provider: Literal["gemini", "groq"] | None = None
     llm_fallback: bool = False
     elapsed_ms: int | None = None
+    # 7단계: 이 질문(용어 뜻)으로 반영한 고침이 활성 상태로 남아 있는 문단 id
+    applied_pids: list[str] = Field(default_factory=list)
 
 
 class QuizAnswerRecord(BaseModel):
@@ -405,6 +659,9 @@ class MaterialDetail(BaseModel):
     quiz_attempts: list[QuizAttemptSummary] = Field(default_factory=list)
     include_papers: bool = False  # 4단계: materials.include_papers
     review_indices: list[int] = Field(default_factory=list)  # 4단계: 최근 답이 오답인 문항
+    bookmarked: bool = False  # 7단계
+    restructured_from: int | None = None  # 7단계
+    highlights: list["HighlightRecord"] = Field(default_factory=list)  # 7단계: 문단 순서·위치 순
 
 
 class ProgressEvent(BaseModel):
@@ -421,9 +678,12 @@ class ProgressEvent(BaseModel):
     reason: str | None = None  # fallback일 때 fallback_reason
 
 
+JobKind = Literal["material", "ask", "rewrite", "apply_term", "restructure"]
+
+
 class JobStatus(BaseModel):
     job_id: str
-    kind: Literal["material", "ask", "rewrite"] = "material"  # 3단계: 진행 상태 용도
+    kind: JobKind = "material"  # 3단계: 진행 상태 용도 (7단계: apply_term·restructure)
     state: Literal["running", "done", "failed"] = "running"
     stage: Literal["starting", "searching_papers", "demo_cache", "calling", "waiting_retry", "fallback",
                    "checking_quiz", "saving", "done", "failed"] = "starting"
@@ -553,12 +813,103 @@ class RewriteResponse(BaseModel):
     previous_text: str
     edit: ParagraphEditState
     llm: LLMMeta
+    # 7단계 D7-10: 그 문단의 형광펜(다시 찾은 뒤)과 글이 바뀌어 지운 개수
+    highlights: list[HighlightRecord] = Field(default_factory=list)
+    highlights_removed: int = 0
 
 
 class RevertResponse(BaseModel):
     paragraph_id: str
     text: str
     reverted_count: int = Field(..., ge=0)
+    highlights: list[HighlightRecord] = Field(default_factory=list)  # 7단계
+    highlights_removed: int = 0  # 7단계
+
+
+# ---------------------------------------------------------------------------
+# 7단계: 형광펜·북마크·용어 뜻 반영·직접 편집·재구성 (7단계 설계 5절)
+# ---------------------------------------------------------------------------
+HIGHLIGHT_MAX = 2000
+MANUAL_EDIT_MAX = 2000
+
+
+class HighlightCreate(BaseModel):
+    paragraph_id: str = Field(..., pattern=_PID_PATTERN)
+    text: str = Field(..., min_length=1, max_length=HIGHLIGHT_MAX)
+    start: int = Field(0, ge=0)  # 화면이 잰 문단 textContent 안 시작 위치(힌트)
+
+    @field_validator("text", mode="before")
+    @classmethod
+    def _strip_text(cls, v):
+        # 앞뒤 공백만 자른다(문단 글 안 공백은 그대로 비교)
+        return v.strip() if isinstance(v, str) else v
+
+
+class HighlightCreateResponse(BaseModel):
+    highlight: HighlightRecord
+    paragraph_id: str
+    highlights: list[HighlightRecord]
+    merged: int = 0
+
+
+class BookmarkRequest(BaseModel):
+    bookmarked: StrictBool
+
+
+class BookmarkResponse(BaseModel):
+    id: int
+    bookmarked: bool
+
+
+class ApplyTermRequest(BaseModel):
+    question_id: int = Field(..., ge=1)
+    paragraph_id: str | None = Field(None, pattern=_PID_PATTERN)
+    job_id: str | None = Field(None, pattern=_JOB_ID_PATTERN)
+
+
+class ApplyTermResponse(RewriteResponse):
+    question_id: int
+
+
+class ManualEditRequest(BaseModel):
+    paragraph_id: str = Field(..., pattern=_PID_PATTERN)
+    text: str = Field(..., min_length=1, max_length=MANUAL_EDIT_MAX)
+
+    @field_validator("text", mode="before")
+    @classmethod
+    def _clean(cls, v):
+        # 문단은 한 줄: 줄바꿈·연속 공백을 공백 하나로 (D7-28)
+        return _squash(v)
+
+
+class ManualEditResponse(BaseModel):
+    paragraph_id: str
+    changed: bool
+    text: str
+    original_text: str
+    previous_text: str
+    edit: ParagraphEditState | None = None
+    removed_citations: int = 0
+    highlights: list[HighlightRecord] = Field(default_factory=list)
+    highlights_removed: int = 0
+
+
+class RestructureRequest(BaseModel):
+    job_id: str | None = Field(None, pattern=_JOB_ID_PATTERN)
+
+
+class RestructureResponse(BaseModel):
+    id: int
+    old_id: int
+    replaced: bool
+    changed_during: bool
+    title: str
+    created_at: str
+    bookmarked: bool
+    llm: LLMMeta
+    removed_citations: int = 0
+    used_questions: int = 0
+    dropped_questions: int = 0
 
 
 def _load_json_object(text: str) -> dict:
@@ -585,8 +936,12 @@ def parse_ask_answer(text: str) -> AskAnswer:
 
 
 def make_rewrite_validator(original_text: str, current_text: str) -> Callable[[str], RewriteOutput]:
-    """/rewrite 결과 검사 함수를 만든다 (설계 4.3절). 하나라도 걸리면 ValueError."""
-    cites = set(_CITE_RE.findall(original_text))
+    """/rewrite 결과 검사 함수를 만든다 (설계 4.3절). 하나라도 걸리면 ValueError.
+
+    7단계 D7-30: 인용 유지 기준은 "지금 글"의 [n] (직접 편집으로 지운 번호는 요구하지 않음).
+    original_text 인자는 호출 호환을 위해 그대로 받는다.
+    """
+    cites = set(_CITE_RE.findall(current_text))
     max_len = max(3 * len(current_text), len(current_text) + 300)
 
     def validate(text: str) -> RewriteOutput:
@@ -603,6 +958,39 @@ def make_rewrite_validator(original_text: str, current_text: str) -> Callable[[s
             raise ValueError("고친 글에 문단 id가 들어 있음")
         if new == current_text:
             raise ValueError("고친 글이 지금 글과 같음")
+        return RewriteOutput(text=new)
+
+    return validate
+
+
+def make_term_insert_validator(current_text: str, term: str) -> Callable[[str], RewriteOutput]:
+    """7단계 D7-24: 용어 뜻 반영 결과 검사. 하나라도 걸리면 ValueError → 다른 모델로.
+
+    - 줄바꿈 정리 후 10자 이상, 길이 <= max(2×지금 글, 지금 글+400)
+    - 지금 글의 인용 번호 유지, 문단 id 금지, 지금 글과 달라야 함
+    - 지금 글에 그 용어가 있으면 새 글에도 있어야 함(공백을 정리해 비교)
+    """
+    cites = set(_CITE_RE.findall(current_text))
+    max_len = max(2 * len(current_text), len(current_text) + 400)
+    term_sq = _squash(term or "")
+    need_term = bool(term_sq) and term_sq in _squash(current_text)
+
+    def validate(text: str) -> RewriteOutput:
+        out = RewriteOutput.model_validate(_load_json_object(text))
+        new = " ".join(out.text.replace("\r", " ").replace("\n", " ").split())
+        if len(new) < 10:
+            raise ValueError(f"고친 글이 너무 짧음({len(new)}자)")
+        if len(new) > max_len:
+            raise ValueError(f"고친 글이 너무 김({len(new)}자 > {max_len}자)")
+        missing = cites - set(_CITE_RE.findall(new))
+        if missing:
+            raise ValueError(f"인용 번호가 사라짐: {sorted(missing)}")
+        if _PID_RE.search(new):
+            raise ValueError("고친 글에 문단 id가 들어 있음")
+        if new == current_text:
+            raise ValueError("고친 글이 지금 글과 같음")
+        if need_term and term_sq not in new:
+            raise ValueError("고친 글에 용어가 빠짐")
         return RewriteOutput(text=new)
 
     return validate
@@ -771,3 +1159,4 @@ class DemoHit(BaseModel):
 
 PromptPreviewResponse.model_rebuild()
 CreateMaterialResponse.model_rebuild()
+MaterialDetail.model_rebuild()

@@ -40,7 +40,7 @@ RIGHT = {1: "B", 2: "C", 4: "A", 5: "D"}  # 문항 번호(1부터) → 표시된
 LABELS = {1: "ABCD", 2: "ABCD", 4: "ABCD"}
 META = LLMMeta(provider="gemini", model="gemini-test-model", elapsed_ms=5000)
 JOB = "quizcheck-0001"
-BODY = {"topic": "트랜스포머"}
+BODY = {"topic": "트랜스포머", "level": "beginner"}  # 6단계: level 필수
 PARAS = {"s1p1": "문단가", "s1p2": "문단나", "s2p1": "문단다"}
 
 
@@ -473,8 +473,9 @@ def test_qc12_old_row_without_quiz_check(client, db, db_path):
         del meta["quiz_check"]
         conn.execute("UPDATE materials SET llm_meta_json=? WHERE id=?", (json.dumps(meta), mid))
         conn.commit()
-        assert conn.execute("PRAGMA user_version").fetchone()[0] == 1
-    assert dbmod.MATERIAL_VERSION == 2 and stored(db, mid)["material_version"] == 2
+        assert conn.execute("PRAGMA user_version").fetchone()[0] == 2  # 7단계: SCHEMA_VERSION 2
+    # 8단계 D8-9: MATERIAL_VERSION 3. quiz_check 없는 옛 행도 읽힘(이 테스트의 의도)
+    assert dbmod.MATERIAL_VERSION == 3 and stored(db, mid)["material_version"] == 3
     restart(db_path)
     det = client.get(f"/api/materials/{mid}")
     assert det.status_code == 200 and det.json()["llm"]["quiz_check"] is None

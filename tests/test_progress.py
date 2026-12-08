@@ -17,7 +17,7 @@ from tests.conftest import (
 
 GEM = "gemini-test-model"
 GROQ = "openai/gpt-oss-120b"
-BODY = {"topic": "트랜스포머"}
+BODY = {"topic": "트랜스포머", "level": "intermediate"}  # 6단계: level 필수
 
 
 class Clock:

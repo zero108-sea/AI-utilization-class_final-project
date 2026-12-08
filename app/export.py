@@ -7,6 +7,8 @@
   "떠올려 보기 답"은 섹션 뒤가 아니라 "정답과 해설" 앞 절에 모은다(인출 연습).
   5단계: 검산에서 표시된 문항의 정답 줄 끝에 "(정답 확인 필요)".
   참고문헌은 본문 문단에서 인용된 번호면 " — 본문 인용"을 붙인다.
+- 8단계: 시각화 블록(visual·overview)은 목록·표 Markdown으로. 예전 자료(Mermaid)는 ```mermaid 코드 블록 그대로.
+  그림 고르기 규칙(visual 먼저, D8-6)은 section_figure() 하나 — 화면 reader.js figureOf()와 같은 규칙.
 """
 
 from __future__ import annotations
@@ -15,7 +17,8 @@ import re
 from urllib.parse import quote
 
 from app.papers import cited_numbers
-from app.schemas import _PID_RE, MaterialDetail, Section
+from app.schemas import (_PID_RE, CompareVisual, CycleVisual, Intro, MaterialDetail, Section, SequenceVisual,
+                         StepsVisual, TreeVisual)
 
 CIRCLED = "①②③④⑤⑥⑦⑧⑨⑩"
 _UNSAFE_FILENAME = re.compile(r'[/\\:*?"<>|\r\n]')
@@ -65,6 +68,69 @@ def _fence(code: str) -> list[str]:
     return [f"{ticks}mermaid", code.rstrip("\n"), ticks]
 
 
+VISUAL_KIND_LABEL = {"steps": "순서", "sequence": "주고받는 순서", "compare": "비교", "tree": "구성", "cycle": "되풀이"}
+
+
+def section_figure(section: Section):
+    """섹션 그림: visual(시각화 블록) 먼저, 없으면 비어 있지 않은 Mermaid 코드, 둘 다 없으면 None (D8-6)."""
+    if section.visual is not None:
+        return section.visual
+    if section.diagram_mermaid.strip():
+        return section.diagram_mermaid
+    return None
+
+
+def _cell(text: str) -> str:
+    return text.replace("|", "\\|")
+
+
+def visual_markdown(v) -> list[str]:
+    """시각화 블록 → Markdown 줄 목록 (8단계 설계 11절)."""
+    head = f"*도식: {VISUAL_KIND_LABEL.get(v.type, v.type)}"
+    if isinstance(v, StepsVisual):
+        return [head + "*", ""] + [f"{i}. {x}" for i, x in enumerate(v.items, start=1)]
+    if isinstance(v, SequenceVisual):
+        lines = [f"{head} ({' · '.join(v.actors)})*", ""]
+        lines += [f"{i}. {v.actors[m.from_]} → {v.actors[m.to]}: {m.label}"
+                  for i, m in enumerate(v.messages, start=1)]
+        return lines
+    if isinstance(v, CompareVisual):
+        cols = ["구분", *v.columns]
+        lines = [head + "*", "",
+                 "| " + " | ".join(_cell(c) for c in cols) + " |",
+                 "| " + " | ".join("---" for _ in cols) + " |"]
+        lines += ["| " + " | ".join(_cell(c) for c in row) + " |" for row in v.rows]
+        return lines
+    if isinstance(v, TreeVisual):
+        lines = [head + "*", "", f"- **{v.root}**"]
+        for node in v.children:
+            lines.append(f"  - {node.label}")
+            lines += [f"    - {leaf}" for leaf in node.children]
+        return lines
+    if isinstance(v, CycleVisual):
+        return ([head + "*", ""] + [f"{i}. {x}" for i, x in enumerate(v.items, start=1)]
+                + ["", "→ 다시 1번으로"])
+    return []
+
+
+def figure_lines(section: Section) -> list[str]:
+    fig = section_figure(section)
+    if fig is None:
+        return []
+    if isinstance(fig, str):
+        return _fence(fig)
+    return visual_markdown(fig)
+
+
+def intro_figure_lines(intro: Intro) -> list[str]:
+    """intro 그림: overview(tree) 먼저, 없으면 Mermaid 마인드맵."""
+    if intro.overview is not None:
+        return visual_markdown(intro.overview)
+    if intro.mindmap_mermaid.strip():
+        return _fence(intro.mindmap_mermaid)
+    return []
+
+
 def to_markdown(detail: MaterialDetail, labels: dict) -> str:
     m = detail.material
     level_label = labels.get("level", {}).get(detail.level, detail.level)
@@ -84,8 +150,9 @@ def to_markdown(detail: MaterialDetail, labels: dict) -> str:
         m.intro.analogy,
         "",
     ]
-    if m.intro.mindmap_mermaid.strip():
-        out += _fence(m.intro.mindmap_mermaid) + [""]
+    intro_fig = intro_figure_lines(m.intro)
+    if intro_fig:
+        out += intro_fig + [""]
 
     if m.terms:
         out += ["## 핵심 용어", ""]
@@ -96,12 +163,12 @@ def to_markdown(detail: MaterialDetail, labels: dict) -> str:
     where: dict[str, tuple[int, Section, int]] = {}
     for si, sec in enumerate(m.sections, start=1):
         out += [f"## {section_label(si, sec)}", ""]
-        anchor = diagram_anchor(sec) if sec.diagram_mermaid.strip() else None
+        anchor = diagram_anchor(sec) if section_figure(sec) is not None else None
         for pi, p in enumerate(sec.paragraphs, start=1):
             where[p.id] = (si, sec, pi)
             out += [p.text, ""]
             if p.id == anchor:
-                out += _fence(sec.diagram_mermaid) + [""]
+                out += figure_lines(sec) + [""]
         out += [f"**잠깐 떠올려 보기:** {sec.recall_question}", "",
                 f"**한 줄 요약:** {sec.summary}", ""]
 

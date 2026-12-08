@@ -31,7 +31,7 @@ def client():
 def make(client, material_dict, meta=None):
     main.app.dependency_overrides[main.get_generator] = lambda: FakeGen(
         json.dumps(material_dict, ensure_ascii=False), meta)
-    r = client.post("/api/materials", json={"topic": "트랜스포머", "scope": "셀프 어텐션"})
+    r = client.post("/api/materials", json={"topic": "트랜스포머", "scope": "셀프 어텐션", "level": "intermediate"})
     assert r.status_code == 200, r.text
     return r.json()
 
@@ -144,7 +144,7 @@ def test_references_section(client, profile_saved, material_dict):
     material_dict["references"] = [{"n": 1, "title": "LLM이 지어낸 제목", "url": "https://fake.example/x"}]
     main.app.dependency_overrides[main.get_generator] = lambda: FakeGen(
         json.dumps(material_dict, ensure_ascii=False))
-    r = client.post("/api/materials", json={"topic": "트랜스포머", "include_papers": True})
+    r = client.post("/api/materials", json={"topic": "트랜스포머", "include_papers": True, "level": "intermediate"})
     assert r.status_code == 200, r.text
     text = md(client, r.json()["id"]).text
     assert "## 참고문헌\n\n1. [Attention Is All You Need](https://arxiv.org/abs/1706.03762)" in text
@@ -193,7 +193,7 @@ def make_with_papers(client, material_dict, k=3):
     use_finder(FakeFinder(fake_ok_info(k)))
     main.app.dependency_overrides[main.get_generator] = lambda: FakeGen(
         json.dumps(material_dict, ensure_ascii=False))
-    r = client.post("/api/materials", json={"topic": "트랜스포머", "include_papers": True})
+    r = client.post("/api/materials", json={"topic": "트랜스포머", "include_papers": True, "level": "intermediate"})
     assert r.status_code == 200, r.text
     return r.json()
 

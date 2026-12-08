@@ -105,14 +105,14 @@ def test_weakness_added_to_profile_and_preview(client, material_saved):
     ws = client.get("/api/profile").json()["weaknesses"]
     assert [(w["concept"], w["source"], w["count"], w["in_prompt"]) for w in ws] == \
         [("소프트맥스", "question", 1, True)]
-    learner = blocks_of(client.post("/api/prompt/preview", json={"topic": "트랜스포머"}).json()["prompt"])["2. 학습자 블록"]
+    learner = blocks_of(client.post("/api/prompt/preview", json={"topic": "트랜스포머", "level": "beginner"}).json()["prompt"])["2. 학습자 블록"]
     assert "- 소프트맥스 (질문 1회)" in learner.splitlines()
     # 같은 개념 다시 (조사 붙은 표기)
     r = post_ask(client, mid, {"paragraph_id": "s1p2", "selected_text": "소프트맥스로", "tag": "term"})
     assert r.json()["weakness_status"] == "incremented"
     ws = client.get("/api/profile").json()["weaknesses"]
     assert len(ws) == 1 and ws[0]["count"] == 2
-    learner = blocks_of(client.post("/api/prompt/preview", json={"topic": "트랜스포머"}).json()["prompt"])["2. 학습자 블록"]
+    learner = blocks_of(client.post("/api/prompt/preview", json={"topic": "트랜스포머", "level": "beginner"}).json()["prompt"])["2. 학습자 블록"]
     assert "- 소프트맥스 (질문 2회)" in learner.splitlines()
     assert "- 소프트맥스 (질문 1회)" not in learner.splitlines()
 
@@ -442,7 +442,7 @@ def test_material_route_does_not_send_reasoning_effort(client, db, material_save
         return validate(material_text), LLMMeta(provider="gemini", model="m")
 
     main.app.dependency_overrides[main.get_generator] = lambda: gen
-    assert client.post("/api/materials", json={"topic": "트랜스포머"}).status_code == 200
+    assert client.post("/api/materials", json={"topic": "트랜스포머", "level": "beginner"}).status_code == 200
     s = seen.get("settings")
     assert s is None or s.groq_reasoning_effort == ""
     assert seen.get("prefer", "gemini") == "gemini"

@@ -20,7 +20,9 @@ def client():
 
 
 def learner_block(client, topic="트랜스포머"):
-    r = client.post("/api/prompt/preview", json={"topic": topic})
+    # 6단계 D6-2: level 필수. 저장된 프로필 수준·목적(= 예전 S1 값)을 그대로 보내 약점 줄만 본다
+    prof = client.get("/api/profile").json()["profile"]
+    r = client.post("/api/prompt/preview", json={"topic": topic, "level": prof["level"], "goal": prof["goal"]})
     assert r.status_code == 200
     return next(b["text"] for b in r.json()["blocks"] if b["key"] == "learner")
 
@@ -54,7 +56,8 @@ def test_put_then_get(client):
     assert r.json()["exists"] is True
     g = client.get("/api/profile").json()
     assert g["exists"] is True
-    assert g["profile"] == FULL
+    # 7단계 D7-1: 응답 profile에 age·gender가 생김(보내지 않으면 None)
+    assert g["profile"] == {**FULL, "age": None, "gender": None}
     assert g["updated_at"]
 
 
@@ -62,7 +65,8 @@ def test_put_required_only_defaults(client):
     r = client.put("/api/profile", json={"role": "student", "major": "경영학과 2학년", "level": "beginner"})
     assert r.status_code == 200
     p = client.get("/api/profile").json()["profile"]
-    assert p["goal"] == "exam"
+    assert p["level"] == "beginner"
+    assert p["goal"] == "general"  # 6단계 D6-5: 처음 PUT에서 goal이 없으면 general(교양)
     assert p["preferred_format"] == "diagram"
     assert p["daily_minutes"] == 30
 
@@ -71,8 +75,13 @@ def test_put_replaces_whole_profile(client):
     client.put("/api/profile", json=FULL)
     client.put("/api/profile", json={"role": "student", "major": "경영", "level": "beginner"})
     p = client.get("/api/profile").json()["profile"]
-    assert p == {"role": "student", "major": "경영", "level": "beginner", "goal": "exam",
-                 "preferred_format": "diagram", "daily_minutes": 30}
+    # 6단계 D6-8: 나머지 칸은 전체 교체, goal은 빠지면 기존 값(work) 유지. 7단계: age·gender 추가
+    assert p == {"role": "student", "major": "경영", "level": "beginner", "goal": "work",
+                 "preferred_format": "diagram", "daily_minutes": 30, "age": None, "gender": None}
+    # level·goal 둘 다 빠지면 기존 값 유지
+    client.put("/api/profile", json={"role": "worker", "major": "개발"})
+    p = client.get("/api/profile").json()["profile"]
+    assert (p["role"], p["major"], p["level"], p["goal"]) == ("worker", "개발", "beginner", "work")
 
 
 # T-PR3
@@ -86,10 +95,17 @@ def test_put_422(client, patch):
     assert client.get("/api/profile").json()["exists"] is False
 
 
-@pytest.mark.parametrize("missing", ["role", "major", "level"])
+# 6단계 D6-8: level은 선택 항목이 됨 → role·major만 필수
+@pytest.mark.parametrize("missing", ["role", "major"])
 def test_put_missing_required_422(client, missing):
     body = {k: v for k, v in FULL.items() if k != missing}
     assert client.put("/api/profile", json=body).status_code == 422
+
+
+@pytest.mark.parametrize("missing", ["level", "goal"])
+def test_put_missing_level_goal_ok(client, missing):
+    body = {k: v for k, v in FULL.items() if k != missing}
+    assert client.put("/api/profile", json=body).status_code == 200
 
 
 def test_major_50_chars_ok_and_stripped(client):
@@ -164,7 +180,7 @@ def test_no_learning_style_wording(client, db, profile_saved):
     assert "학습 스타일" not in r.text
     r2 = client.put("/api/profile", json=FULL)
     assert "학습 스타일" not in r2.text
-    assert "학습 스타일" not in client.post("/api/prompt/preview", json={"topic": "t"}).text
+    assert "학습 스타일" not in client.post("/api/prompt/preview", json={"topic": "t", "level": "beginner"}).text
     assert r.json()["labels"]["preferred_format"] == {"diagram": "도식 많이", "text": "글 위주"}
 
 

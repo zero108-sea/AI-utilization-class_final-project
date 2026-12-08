@@ -6,6 +6,9 @@
  *  카드 누르기    → 제목 링크(.card-title)의 ::after 가 카드를 덮고 있어 어디를 눌러도 "#/m/{id}" → S3
  *                  (퀴즈 버튼, ⋯ 메뉴, 이름 바꾸기 입력은 자료를 열지 않음. ⋯ 메뉴가 열려 있으면 첫 클릭은 메뉴만 닫음)
  *  복습 필요만 보기 → change → refresh(): review_count > 0 인 카드만 보임 (서버 호출 없음, 화면을 나가면 꺼짐)
+ *  북마크만 보기   → change → refresh(): bookmarked 인 카드만. 둘 다 켜면 AND (7단계 D7-17)
+ *  ☆ 누르기       → toggleBookmark() → 바로 ★로 바꿔 보이고 PUT /api/materials/{id}/bookmark {"bookmarked"}
+ *                  → 실패하면 ☆로 되돌리고 카드 메시지 줄에 오류 (7단계 D7-16, 카드 열기와 분리)
  *  ⋯ 이름 바꾸기 → startRename() 인라인 입력 → Enter → PATCH /api/materials/{id} {"title"} → 카드 제목 갱신
  *  ⋯ Markdown    → App.downloadMarkdown(id) → GET /api/materials/{id}/export?fmt=md
  *  ⋯ 삭제        → App.confirmModal() (화면 안 확인창) → DELETE /api/materials/{id} → 204 → 카드 제거
@@ -13,7 +16,7 @@
  *  [복습하기 (n)] → (quiz_attempt_count ≥ 1) #/m/{id}/review → S4 복습: 최근 답이 틀린 문항만(D4-5).
  *                  review_count 0 이면 "틀린 문항이 없어요" + [퀴즈 다시 풀기]
  *
- * S5-1 중 검색·정렬은 없음(설계 D2-5). 필터는 "복습 필요만 보기" 하나.
+ * S5-1 중 검색·정렬은 없음(설계 D2-5). 필터는 "복습 필요만 보기"·"북마크만 보기" 둘 (정렬은 그대로, D7-18).
  */
 (function () {
   "use strict";
@@ -31,6 +34,7 @@
     count: $("library-count"),
     tools: $("library-tools"),
     reviewOnly: $("review-only"),
+    bookmarkOnly: $("bookmark-only"),
     filterStatus: $("library-filter-status"),
     filterEmpty: $("library-filter-empty"),
   };
@@ -83,6 +87,7 @@
       make("span", { text: `${App.providerName(item.llm_provider)} (${item.llm_model})` }),
     ];
     if (item.llm_fallback) origin.push(make("span", { className: "badge badge-small badge-fallback", text: "대체 모델" }));
+    if (item.restructured_from) origin.push(make("span", { className: "badge badge-small", text: "재구성한 자료" }));
     main.appendChild(metaLine("card-meta card-origin", origin));
 
     const rowMsg = make("p", { className: "card-msg hint", attrs: { "aria-live": "polite" } });
@@ -143,11 +148,56 @@
     moreWrap.appendChild(moreBtn);
     moreWrap.appendChild(pop);
 
-    // 카드 오른쪽: 퀴즈 버튼 + ⋯
+    // 카드 오른쪽: ☆ + 퀴즈 버튼 + ⋯ (☆ 은 카드 덮개 링크 위층이라 눌러도 자료가 열리지 않음, D7-16)
     const actions = renderQuizActions(item);
+    actions.prepend(makeBookmarkButton(item, rowMsg));
     actions.appendChild(moreWrap);
     li.appendChild(actions);
     return li;
+  }
+
+  // ---------------------------------------------------------------------
+  // 북마크 ☆ (7단계 F2)
+  // ---------------------------------------------------------------------
+  function paintBookmark(btn, on, title) {
+    btn.textContent = on ? "★" : "☆";
+    btn.setAttribute("aria-pressed", String(!!on));
+    btn.setAttribute("aria-label", `${title} 북마크`);
+    btn.title = on ? "북마크 빼기" : "북마크하기";
+    btn.classList.toggle("is-on", !!on);
+  }
+
+  function makeBookmarkButton(item, rowMsg) {
+    const btn = make("button", { className: "btn btn-small bookmark-btn", attrs: { type: "button" } });
+    paintBookmark(btn, item.bookmarked, item.title);
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleBookmark(item, btn, rowMsg);
+    });
+    return btn;
+  }
+
+  /** 즉시 바꿔 보이고 PUT. 실패하면 되돌림. 대기 중에는 그 버튼만 비활성화. */
+  async function toggleBookmark(item, btn, rowMsg) {
+    if (btn.disabled) return;
+    const before = !!item.bookmarked;
+    const next = !before;
+    item.bookmarked = next;
+    paintBookmark(btn, next, item.title);
+    btn.disabled = true;
+    rowMsg.textContent = "";
+    const resp = await App.api("PUT", `/api/materials/${encodeURIComponent(item.id)}/bookmark`, { bookmarked: next });
+    btn.disabled = false;
+    if (resp.ok && resp.data) {
+      item.bookmarked = !!resp.data.bookmarked;
+      paintBookmark(btn, item.bookmarked, item.title);
+      refresh();
+      return;
+    }
+    item.bookmarked = before;
+    paintBookmark(btn, before, item.title);
+    rowMsg.textContent = resp.status === 404 ? "자료를 찾을 수 없어요. 삭제됐을 수 있어요." : App.errorText(resp, "북마크");
   }
 
   /** 카드 오른쪽 퀴즈 버튼 (4단계 설계 8.5). ⋯ 는 renderCard() 가 뒤에 붙인다 */
@@ -199,8 +249,12 @@
 
   /** 개수·필터·빈 화면을 items 에 맞춘다. 목록을 그린 뒤, 이름 바꾸기·삭제 뒤, 체크박스를 누를 때 부른다. */
   function refresh() {
-    const only = el.reviewOnly.checked;
-    const shown = new Set(items.filter((x) => !only || x.review_count > 0).map((x) => String(x.id)));
+    const review = el.reviewOnly.checked;
+    const bm = el.bookmarkOnly.checked;
+    const only = review || bm;
+    // 두 필터가 켜지면 AND (복습 필요 + 북마크, D7-17)
+    const shown = new Set(items.filter((x) => (!review || x.review_count > 0) && (!bm || x.bookmarked))
+      .map((x) => String(x.id)));
     el.list.querySelectorAll(".material-card").forEach((li) => show(li, shown.has(li.dataset.id)));
     el.count.textContent = `${items.length}개`;
     show(el.count, items.length > 0);
@@ -213,6 +267,7 @@
   /** 개수·필터 줄을 숨기고 필터를 끈다 (화면을 나갈 때, 다시 불러올 때) */
   function resetTools() {
     el.reviewOnly.checked = false;
+    el.bookmarkOnly.checked = false;
     [el.count, el.tools, el.filterEmpty].forEach((node) => show(node, false));
   }
 
@@ -297,7 +352,7 @@
   function askDelete(li, item) {
     App.confirmModal({
       title: "이 자료를 삭제할까요?",
-      body: `'${item.title}'을(를) 지워요. 이 자료의 질문·고친 문단·퀴즈 기록도 함께 지워지고 되돌릴 수 없어요. (내 약점 목록은 남아요)`,
+      body: `'${item.title}'을(를) 지워요. 이 자료의 질문·고친 문단·퀴즈 기록·형광펜도 함께 지워지고 되돌릴 수 없어요. (내 약점 목록은 남아요)`,
       confirmText: "삭제",
       danger: true,
       onConfirm: async () => {
@@ -340,6 +395,7 @@
   // ---------------------------------------------------------------------
   el.btnReload.addEventListener("click", enter);
   el.reviewOnly.addEventListener("change", refresh);
+  el.bookmarkOnly.addEventListener("change", refresh);
   document.addEventListener("click", (e) => {
     if (!openMenu || openMenu.pop.contains(e.target)) return;
     closeMenu();

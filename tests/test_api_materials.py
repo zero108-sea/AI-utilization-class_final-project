@@ -14,7 +14,9 @@ from app.db import Database
 from app.schemas import LLMMeta, Material
 from tests.conftest import FakeLLMServer, error_resp, insert_edit, insert_question, insert_quiz
 
-BODY = {"topic": "트랜스포머", "scope": "셀프 어텐션 위주로", "length": "normal", "include_papers": False}
+# 6단계 D6-2: 미리보기·생성 요청에 level 필수. 프로필(SAMPLE_PROFILE) 수준·목적과 같은 값을 넣어 기존 의도 유지
+BODY = {"topic": "트랜스포머", "scope": "셀프 어텐션 위주로", "length": "normal", "include_papers": False,
+        "level": "intermediate", "goal": "exam"}
 
 
 class FakeGen:
@@ -73,7 +75,7 @@ def test_profile_required(client, db, material_text):
 
 
 # T-MA2: 생성 프롬프트 == 미리보기 == DB prompt_text
-@pytest.mark.parametrize("body", [BODY, {"topic": " B-트리 ", "length": "short", "include_papers": True,
+@pytest.mark.parametrize("body", [BODY, {"topic": " B-트리 ", "length": "short", "include_papers": True, "level": "intermediate",
                                          "job_id": "abcdef12-3456"}])
 def test_prompt_equal_preview_and_db(client, db, profile_saved, material_text, body):
     from tests.conftest import insert_weakness
@@ -105,7 +107,7 @@ def test_create_saves(client, profile_saved, material_text, material_dict):
     assert it["llm_model"] == "gemini-test-model"
     assert it["llm_provider"] == "gemini"
     assert it["llm_fallback"] is False
-    assert it["level"] == profile_saved.level
+    assert it["level"] == BODY["level"]  # 6단계: 자료 수준 = 요청 level
     assert (it["question_count"], it["edit_count"], it["last_quiz"]) == (0, 0, None)
 
 
@@ -149,7 +151,7 @@ def test_load_failed_500(client, db, profile_saved, material_text):
 # T-MA5: 서버 재시작 흉내 (완료 기준 ③ 자동 부분)
 def test_restart_restore(client, db_path, profile_saved, material_text):
     a = create(client, material_text)
-    b = create(client, material_text, body={"topic": "B-트리"})
+    b = create(client, material_text, body={"topic": "B-트리", "level": "beginner"})  # 6단계: level 필수
     before_list = client.get("/api/materials").json()
     before_a = client.get(f"/api/materials/{a['id']}").json()
     before_b = client.get(f"/api/materials/{b['id']}").json()
@@ -326,7 +328,7 @@ from tests.conftest import FakeFinder, fake_ok_info, use_finder  # noqa: E402
 from app import papers as papers_mod, prompts as prompts_mod  # noqa: E402
 from app.schemas import PaperSearchInfo  # noqa: E402
 
-PBODY = {"topic": "트랜스포머", "scope": "셀프 어텐션 위주로", "length": "normal", "include_papers": True}
+PBODY = {**BODY, "include_papers": True}  # 6단계: level·goal 포함
 
 
 def _with_cites(material_dict, text="트랜스포머는 어텐션을 써요 [1]. 틀린 번호예요 [7]. 범위 [1-3]."):
@@ -418,7 +420,7 @@ def test_saved_references_from_finder(client, db, profile_saved, material_dict):
     assert "fake.example" not in json.dumps(det, ensure_ascii=False)
     with db.connect() as conn:
         mv = conn.execute("SELECT material_version FROM materials WHERE id=?", (d["id"],)).fetchone()[0]
-    assert mv == 2
+    assert mv == 3  # 8단계 D8-9: MATERIAL_VERSION 2 → 3
 
 
 # T-MA15: 진행 상태 searching_papers → calling, papers_note 유지

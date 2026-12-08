@@ -9,9 +9,9 @@ from app.schemas import MaterialRequest, Weakness
 
 HEADERS = ["## [1. 원칙 블록]", "## [2. 학습자 블록]", "## [3. 요청 블록]", "## [4. 출력 형식 블록]"]
 
-# 설계 7.1절 원문 (계획서 2절)
+# 설계 7.1절 원문 (계획서 2절). 8단계 D8-15: P1 "Mermaid 마인드맵으로" → "개요 도식(tree)으로"(사용자 결정 Q8-7)
 P_TEXTS = {
-    "P1": "P1. 본문 전에 학습자의 배경(컴퓨터공학과 3학년)에서 익숙한 개념 하나와 연결하는 도입 문단을 쓰고, 전체 구조를 Mermaid 마인드맵으로 먼저 제시하라",
+    "P1": "P1. 본문 전에 학습자의 배경(컴퓨터공학과 3학년)에서 익숙한 개념 하나와 연결하는 도입 문단을 쓰고, 전체 구조를 개요 도식(tree)으로 먼저 제시하라",
     "P2": "P2. 입문: 용어마다 정의, 풀이 예제 2개 이상, 단계별 설명. 심화: 정의 생략, 예제 대신 응용 문제·반례·한계 중심",
     "P3": "P3. 섹션은 3~6개, 섹션당 300자~600자, 각 섹션 끝에 한 줄 요약. 핵심 용어 5~8개를 본문 전에 정의하라. 본문과 무관한 역사·일화는 넣지 마라",
     "P4": "P4. 도식은 설명하는 문단 바로 뒤에 넣고, 노드 라벨은 본문 용어와 똑같이 써라",
@@ -122,8 +122,9 @@ def test_request_block_papers_empty_list_same_as_none():
 def test_output_block_schema_keys():
     text = block(build(), "output")
     assert "JSON" in text
-    for key in ["title", "intro", "mindmap_mermaid", "terms", "sections", "paragraphs",
-                "diagram_mermaid", "recall_question", "summary", "quiz", "source_paragraph",
+    # 8단계 8.2절: 출력 형식 키가 mindmap_mermaid·diagram_mermaid → overview·visual
+    for key in ["title", "intro", "overview", "terms", "sections", "paragraphs",
+                "visual", "recall_question", "summary", "quiz", "source_paragraph",
                 "references"]:
         assert f'"{key}"' in text, key
 
@@ -184,7 +185,7 @@ def test_select_weaknesses_tie_breaks_by_id():
 
 def test_job_id_not_in_prompt():
     from app.schemas import CreateMaterialRequest
-    req = CreateMaterialRequest(topic="트랜스포머", job_id="abcdef-123456")
+    req = CreateMaterialRequest(topic="트랜스포머", level="beginner", job_id="abcdef-123456")  # 6단계: level 필수
     plain = MaterialRequest(topic="트랜스포머")
     assert (prompts.build_prompt(req, BIZ, []).full_text
             == prompts.build_prompt(plain, BIZ, []).full_text)
@@ -249,7 +250,7 @@ def test_worker_preview_equals_generation(db, material_text):
 
     client = TestClient(main.app)
     assert client.put("/api/profile", json=WORKER.model_dump()).status_code == 200
-    body = {"topic": "트랜스포머", "scope": "셀프 어텐션", "length": "short"}
+    body = {"topic": "트랜스포머", "scope": "셀프 어텐션", "length": "short", "level": WORKER.level}  # 6단계
     preview = client.post("/api/prompt/preview", json=body).json()["prompt"]
     seen = []
 
@@ -374,8 +375,9 @@ def test_pr4_output_block_stage4_rules():
     assert '"recall_answer"' in text
     assert "오해" in text
     assert "references는 항상 빈 배열" in text
-    for key in ["title", "intro", "mindmap_mermaid", "terms", "sections", "paragraphs",
-                "diagram_mermaid", "diagram_after", "recall_question", "summary", "quiz",
+    # 8단계 8.2절: mindmap_mermaid·diagram_mermaid → overview·visual
+    for key in ["title", "intro", "overview", "terms", "sections", "paragraphs",
+                "visual", "diagram_after", "recall_question", "summary", "quiz",
                 "source_paragraph", "references"]:
         assert f'"{key}"' in text, key
     assert block(build_p(None), "output") == text  # 출력 블록은 논문 유무와 무관

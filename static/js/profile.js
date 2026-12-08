@@ -3,7 +3,9 @@
  *
  * 흐름
  *  화면 열기   → enter() → GET /api/profile → renderForm() + renderWeaknesses()
- *  [저장]      → saveProfile() → PUT /api/profile {role, major, level, goal, preferred_format, daily_minutes}
+ *  [저장]      → saveProfile() → PUT /api/profile {role, major, preferred_format, daily_minutes, age, gender}
+ *               (6단계: 수준·목적은 S2에서 주제마다 고름. 빼고 보내면 서버가 기존 값을 유지, D6-8)
+ *               (7단계: 나이·성별은 선택. 비워 두면 null 을 보내 지움, D7-3)
  *               → 처음 저장이면 #/new(S2)로, 수정이면 "저장했어요"
  *  [해결됨으로 표시] → resolveWeakness(id) → PATCH /api/weaknesses/{id} {"resolved": true}
  *               (4단계: 서버가 같은 개념의 질문·퀴즈 행을 모두 해결로 바꿈, D4-6)
@@ -26,6 +28,7 @@
     form: $("profile-form"),
     major: $("major"),
     daily: $("daily_minutes"),
+    age: $("age"),
     btnSave: $("btn-save-profile"),
     saveMsg: $("profile-save-msg"),
     weaknessCard: $("weakness-card"),
@@ -36,9 +39,11 @@
   };
 
   // 라디오 묶음: name → labels 그룹 이름 (서버 LABELS 키와 같음)
-  const RADIO_GROUPS = ["role", "level", "goal", "preferred_format"];
-  const DEFAULTS = { goal: "exam", preferred_format: "diagram", daily_minutes: 30 };
-  const FIELDS = ["role", "major", "level", "goal", "preferred_format", "daily_minutes"];
+  const RADIO_GROUPS = ["role", "preferred_format", "gender"];
+  const DEFAULTS = { preferred_format: "diagram", daily_minutes: 30 };
+  const FIELDS = ["role", "major", "preferred_format", "daily_minutes", "age", "gender"];
+  // 성별 기본 라벨 (서버 labels.gender 가 없을 때만). "선택 안 함"은 value "" → null 로 보냄 (D7-1)
+  const GENDER_FALLBACK = { female: "여성", male: "남성", other: "기타" };
 
   // 다음 자료에 들어가는 약점 최대 수. 출처: app/prompts.py 의 MAX_WEAKNESSES (값을 바꾸면 여기도 같이)
   const MAX_WEAKNESSES = 5;
@@ -68,6 +73,7 @@
     });
     el.major.removeAttribute("aria-invalid");
     el.daily.removeAttribute("aria-invalid");
+    el.age.removeAttribute("aria-invalid");
   }
 
   function setFieldError(name, message) {
@@ -77,16 +83,17 @@
     show(node, true);
     if (name === "major") el.major.setAttribute("aria-invalid", "true");
     if (name === "daily_minutes") el.daily.setAttribute("aria-invalid", "true");
+    if (name === "age") el.age.setAttribute("aria-invalid", "true");
     return true;
   }
 
   const MSG_FIELD = {
     role: "학생인지 직장인인지 골라 주세요.",
     major: "전공 또는 직무를 1~50자로 적어 주세요.",
-    level: "이 분야 수준을 골라 주세요.",
-    goal: "목적을 다시 골라 주세요.",
     preferred_format: "선호 형식을 다시 골라 주세요.",
     daily_minutes: "하루 학습 시간은 1~600분 사이 숫자로 적어 주세요.",
+    age: "나이는 10~100 사이 숫자로 적거나 비워 두세요.",
+    gender: "성별을 다시 골라 주세요. 고르지 않아도 돼요.",
   };
 
   // ---------------------------------------------------------------------
@@ -96,7 +103,12 @@
   function renderRadios(group, labels, checked) {
     const box = $(`${group}-options`);
     box.textContent = "";
-    const table = (labels && labels[group]) || {};
+    let table = (labels && labels[group]) || {};
+    if (group === "gender") {
+      // 맨 앞 "선택 안 함"(value "") — 고르지 않은 상태가 기본 (D7-1)
+      const g = Object.keys(table).length > 0 ? table : GENDER_FALLBACK;
+      table = Object.assign({ "": "선택 안 함" }, g);
+    }
     Object.entries(table).forEach(([code, text]) => {
       const lab = make("label", { className: "chip" });
       const input = make("input", { attrs: { type: "radio", name: group, value: code } });
@@ -111,11 +123,11 @@
     const p = data.profile || {};
     const labels = data.labels || {};
     renderRadios("role", labels, p.role || "");
-    renderRadios("level", labels, p.level || "");
-    renderRadios("goal", labels, p.goal || DEFAULTS.goal);
     renderRadios("preferred_format", labels, p.preferred_format || DEFAULTS.preferred_format);
     el.major.value = p.major || "";
     el.daily.value = p.daily_minutes != null ? String(p.daily_minutes) : String(DEFAULTS.daily_minutes);
+    renderRadios("gender", labels, p.gender || "");
+    el.age.value = p.age != null ? String(p.age) : "";
     el.btnSave.textContent = data.exists ? "저장" : "저장하고 자료 만들기";
     setSaveMsg(data.exists && data.updated_at ? `마지막 저장: ${App.dateTime(data.updated_at)}` : "");
     clearFieldErrors();
@@ -203,6 +215,7 @@
     });
     values.major = el.major.value.trim();
     values.daily_minutes = el.daily.value.trim();
+    values.age = el.age.value.trim();
     return values;
   }
 
@@ -215,12 +228,15 @@
     };
     if (!v.role) bad("role");
     if (!v.major || v.major.length > 50) bad("major");
-    if (!v.level) bad("level");
     const n = Number(v.daily_minutes);
     if (!/^\d+$/.test(v.daily_minutes) || n < 1 || n > 600) bad("daily_minutes");
+    // 나이: 비우면 통과(선택). 적었으면 10~100 정수. type=number 에 글자를 넣으면 value 가 "" 이므로 validity 도 본다
+    const ageBad = el.age.validity && el.age.validity.badInput;
+    if (ageBad || (v.age !== "" && (!/^\d+$/.test(v.age) || Number(v.age) < 10 || Number(v.age) > 100))) bad("age");
     if (first) {
       const target = first === "major" ? el.major
         : first === "daily_minutes" ? el.daily
+        : first === "age" ? el.age
         : el.form.querySelector(`input[name="${first}"]`);
       if (target) target.focus();
       return false;
@@ -237,10 +253,10 @@
     const body = {
       role: v.role,
       major: v.major,
-      level: v.level,
-      goal: v.goal || DEFAULTS.goal,
       preferred_format: v.preferred_format || DEFAULTS.preferred_format,
       daily_minutes: Number(v.daily_minutes),
+      age: v.age === "" ? null : Number(v.age),  // 7단계: 두 키를 항상 보냄 (비우면 null = 지움, D7-3)
+      gender: v.gender || null,
     };
 
     saving = true;

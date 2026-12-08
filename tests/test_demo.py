@@ -18,7 +18,9 @@ from tests.eval_helpers import EVAL_ITEMS
 
 CACHE = FIXTURES / "demo_cache"
 CACHED = json.loads((CACHE / "db-1.json").read_text(encoding="utf-8"))
-BODY = {"topic": "트랜스포머 어텐션", "scope": "", "length": "normal", "include_papers": True}
+# 6단계: level 필수. profile_saved(SAMPLE_PROFILE)와 같은 intermediate → 캐시(beginner) 1개면 그대로 적중
+BODY = {"topic": "트랜스포머 어텐션", "scope": "", "length": "normal", "include_papers": True,
+        "level": "intermediate"}
 JOB = "demojob1-0001"
 
 
@@ -120,13 +122,17 @@ def test_dm2_hit_no_llm_no_papers(client, db, demo_on, profile_saved):
     assert finder.calls == []
     assert d["demo"] == {"hit": True, "slug": "db-1", "level": "beginner", "message": demo.MSG_CREATE_HIT}
     assert d["llm"]["demo_cached"] is True and d["llm"]["model"] == "gemini-cache-model"
-    assert d["material"] == CACHED["material"] and d["saved"] is True
+    # 8단계: 응답 material에 새 필드(overview·visual = None)가 더해짐 → 같은 모델로 검증한 캐시와 비교
+    cached_material = Material.model_validate(CACHED["material"]).model_dump(mode="json")
+    assert d["material"] == cached_material and d["saved"] is True
     got = client.get(f"/api/materials/{d['id']}").json()
-    assert got["material"] == CACHED["material"]
+    assert got["material"] == cached_material
     assert got["llm"]["demo_cached"] is True and got["llm"]["model"] == "gemini-cache-model"
     row = stored(db, d["id"])
     assert row["prompt_text"] == CACHED["prompt_text"]
-    assert json.loads(row["profile_json"]) == CACHED["profile"] != profile_saved.model_dump(mode="json")
+    # 7단계: 스냅샷에 age·gender(None) 칸이 더해짐 → 같은 모델로 검증한 캐시 프로필과 비교
+    cached_profile = LearnerProfile.model_validate(CACHED["profile"]).model_dump(mode="json")
+    assert json.loads(row["profile_json"]) == cached_profile != profile_saved.model_dump(mode="json")
     assert client.post("/api/materials", json=BODY).json()["id"] != d["id"]  # 매번 새 행
 
 
@@ -201,16 +207,21 @@ def test_dm5_miss_calls_llm(client, profile_saved, material_text, change):
 @pytest.mark.parametrize("level,slug", [("beginner", "cache-beg"), ("advanced", "cache-adv"),
                                         ("intermediate", "cache-adv")])
 def test_dm5_level_first_then_recent(client, db, profile_saved, tmp_path, level, slug):
-    """수준이 같은 캐시가 먼저(더 오래됐어도), 없으면 최근 것."""
+    """수준이 같은 캐시가 먼저(더 오래됐어도), 없으면 최근 것.
+
+    6단계 D6-7: 프로필 수준이 아니라 **요청 level**로 고른다(프로필은 SAMPLE_PROFILE 그대로).
+    """
     d = tmp_path / "two"
     variant(d, "cache-beg", level="beginner", created_at="2026-12-01T00:00:00")
     variant(d, "cache-adv", level="advanced", created_at="2026-12-05T00:00:00")
     use_cache(d)
     use_gen(NoGen())
-    db.save_profile(profile_saved.model_copy(update={"level": level}))
-    assert client.post("/api/prompt/preview", json=BODY).json()["demo"]["slug"] == slug
-    r = client.post("/api/materials", json=BODY).json()
+    body = {**BODY, "level": level}
+    assert client.post("/api/prompt/preview", json=body).json()["demo"]["slug"] == slug
+    r = client.post("/api/materials", json=body).json()
     assert (r["demo"]["slug"], r["title"]) == (slug, slug)
+    # T6-14: 데모 저장 성공도 생성 성공 → last_choice가 요청 값으로 갱신
+    assert client.get("/api/profile").json()["last_choice"] == {"level": level, "goal": "general"}
 
 
 def test_dm5_advanced_level_beats_more_recent_beginner(tmp_path):
